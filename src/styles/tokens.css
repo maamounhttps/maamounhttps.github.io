@@ -1,0 +1,35 @@
+/* Every colour and size of the site. Components use these names, never raw values. */
+:root {
+  color-scheme: light dark;
+
+  --bg: #f6f7f5;
+  --surface: #ffffff;
+  --text: #1d2624;
+  --muted: #55615e;
+  --border: #cdd5d2;
+  --accent: #1f5f5b;
+  --accent-text: #ffffff;
+  --error: #a12622;
+  --focus: #0b57d0;
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --radius: 0.5rem;
+  --tap: 2.75rem; /* 44 px: comfortable for a finger */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141a19;
+    --surface: #1d2523;
+    --text: #e6ecea;
+    --muted: #a5b1ad;
+    --border: #3b4744;
+    --accent: #7fc9c1;
+    --accent-text: #10201e;
+    --error: #ff9d96;
+    --focus: #9cc2ff;
+  }
+}

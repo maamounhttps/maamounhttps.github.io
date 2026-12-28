@@ -1,0 +1,21 @@
+# Installed packages and build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local settings. Only the example file, which has no real values, is shared.
+.env
+.env.*
+!.env.example
+
+# Supabase command-line tool
+supabase/.temp/
+supabase/.branches/
+
+# Personal editor and system files
+.claude/settings.local.json
+.vscode/
+.idea/
+*.log
+Thumbs.db
+.DS_Store

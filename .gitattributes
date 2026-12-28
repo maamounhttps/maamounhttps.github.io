@@ -1,0 +1,4 @@
+# Store every text file with the same line endings on Windows and on GitHub.
+* text=auto eol=lf
+*.pdf binary
+*.png binary

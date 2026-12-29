@@ -1,16 +1,51 @@
+import { LoadView } from '../components/LoadView'
 import { useI18n } from '../i18n/useI18n'
+import { linkTo } from '../lib/router'
+import { useLoad } from '../lib/useLoad'
+import { loadSubjects } from '../library/api'
 
-export function Home({ email }: { email: string }) {
+export function Home({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useI18n()
+  const { result, reload } = useLoad(loadSubjects, '')
 
   return (
     <section>
       <h1>{t('home.title')}</h1>
-      <p className="muted">{t('home.signedInAs', { email })}</p>
-      <div className="empty">
-        <h2>{t('home.emptyTitle')}</h2>
-        <p>{t('home.emptyText')}</p>
-      </div>
+      {isAdmin && (
+        <p>
+          <a href={linkTo('add')}>{t('home.add')}</a>
+        </p>
+      )}
+      <LoadView result={result} reload={reload}>
+        {(subjects) => {
+          if (subjects.length === 0) {
+            return (
+              <div className="empty">
+                <h2>{t('home.emptyTitle')}</h2>
+                <p>{t('home.emptyText')}</p>
+              </div>
+            )
+          }
+          const semesters = [...new Set(subjects.map((subject) => subject.semester))]
+          return semesters.map((semester) => (
+            <section key={semester}>
+              <h2>{t('home.semester', { number: String(semester) })}</h2>
+              <ul className="folders">
+                {subjects
+                  .filter((subject) => subject.semester === semester)
+                  .map((subject) => (
+                    <li key={subject.id}>
+                      <a href={linkTo('s', subject.slug)}>
+                        {subject.name}
+                        {subject.hidden && <span className="muted">({t('home.hidden')})</span>}
+                      </a>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          ))
+        }}
+      </LoadView>
     </section>
   )
 }

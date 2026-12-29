@@ -8,7 +8,7 @@ export type SessionState =
   | { status: 'loading' }
   | { status: 'unreachable' }
   | { status: 'signedOut'; problem: SignInProblem | null }
-  | { status: 'signedIn'; email: string }
+  | { status: 'signedIn'; userId: string; email: string }
 
 // Read once, when the page opens, before the Supabase client cleans the address.
 const callback: Callback = readCallback(window.location.href)
@@ -34,7 +34,7 @@ export async function loadSession(): Promise<SessionState> {
 
 export function fromSession(session: Session | null): SessionState {
   if (!session) return { status: 'signedOut', problem: null }
-  return { status: 'signedIn', email: session.user.email ?? '' }
+  return { status: 'signedIn', userId: session.user.id, email: session.user.email ?? '' }
 }
 
 /** Sends the user to Google. Returns false if that could not start. */

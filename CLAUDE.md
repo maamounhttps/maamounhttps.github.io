@@ -2,7 +2,7 @@
 
 Reviewed library of course documents for one class. The full specification is in `PROMPT_CLAUDE_CODE.md`: read it before starting a phase. Independent student project: never present it as an official university site, never use the university's logo.
 
-**Current phase: 0 (setup).** One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
+**Current phase: 1 (read).** Phase 0 is finished. One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
 
 ## Commands (Windows, PowerShell)
 
@@ -12,6 +12,7 @@ Reviewed library of course documents for one class. The full specification is in
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
 | `npm test` | Vitest |
+| `npm run test:security` | Database and Storage rules, on the project `daftari-test` only (needs `.env.test.local`) |
 | `npm run build` | Production build in `dist` (needs the same two values) |
 
 Run typecheck, lint, tests and build before saying that a phase is finished, and report failures honestly.
@@ -23,9 +24,20 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - `src/lib/`: Supabase client, hash router, network state
 - `src/auth/`: Google sign-in and session
 - `src/i18n/`: texts. `fr.ts` is the reference, `en.ts` must have the same keys
+- `src/account/`: who I am, class code
+- `src/library/`: subjects, documents, files, PDF reading
 - `src/pages/`, `src/components/`, `src/styles/`
-- `supabase/migrations/`: every database change, as SQL files (from Phase 1)
+- `supabase/migrations/`: every database change, as SQL files. Never edit a file that was already run: add a new one
+- `supabase/manual/`: read-only check and example commands for the SQL Editor
 - `.github/workflows/deploy.yml`: checks, then publishes `main` to GitHub Pages
+
+## Database
+
+- The Supabase command-line tool is blocked on the owner's PC. The owner pastes each migration into the SQL Editor, first in `daftari-test`, then in the real project, then runs `supabase/manual/check.sql`.
+- Push website code only after the real project has the migrations it needs.
+- New tables and functions are closed by default: every access is an explicit `grant` plus a policy.
+- `memberships` replaces `is_member`. Roles are changed only from the SQL Editor (`private.make_admin`).
+- Helper functions used by policies live in the schema `private`, which the API does not expose.
 
 ## Conventions
 
@@ -43,7 +55,7 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 
 - The website uses only the `sb_publishable_` key. No secret key, password or token in the code, in Git or in the chat.
 - Hiding something in the interface protects nothing. Protection is in the database: Row Level Security on every table, deny by default.
-- Students never write `status`, `role`, `is_member`, `reviewed_by`, `reviewed_at` or `version`. Sensitive actions go through database functions that check the role and fix `search_path`.
+- Students never write `status`, `role`, memberships, `reviewed_by`, `reviewed_at` or `version`. Sensitive actions go through database functions that check the role and fix `search_path`.
 - Nobody can become admin from the website.
 - The Storage bucket is private: PDF only, 10 MB maximum, short-lived signed URLs, path `{user_id}/{random_uuid}.pdf`.
 - User text is never rendered as HTML (ESLint blocks it).

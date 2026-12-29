@@ -7,6 +7,7 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.test.example
 
 # Supabase command-line tool
 supabase/.temp/
@@ -19,3 +20,6 @@ supabase/.branches/
 *.log
 Thumbs.db
 .DS_Store
+
+# The class code, only on this computer
+class-code.txt

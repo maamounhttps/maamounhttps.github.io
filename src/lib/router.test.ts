@@ -1,12 +1,40 @@
 import { describe, expect, it } from 'vitest'
-import { parseRoute } from './router'
+import { linkTo, parseRoute } from './router'
+
+const ID = '11111111-1111-4111-8111-111111111111'
 
 describe('parseRoute', () => {
   it.each(['', '#', '#/', '#//', '#/?from=test'])('reads %j as the home page', (hash) => {
     expect(parseRoute(hash)).toEqual({ page: 'home' })
   })
 
-  it.each(['#/unknown', '#/unknown/deeper', '#text'])('reads %j as not found', (hash) => {
+  it.each([
+    ['#/s/asd', { page: 'subject', slug: 'asd' }],
+    ['#/s/asd/td', { page: 'subject', slug: 'asd', type: 'td' }],
+    ['#/s/asd/td/2026-2027', { page: 'subject', slug: 'asd', type: 'td', year: '2026-2027' }],
+    [`#/d/${ID}`, { page: 'document', id: ID }],
+    ['#/add', { page: 'add' }],
+  ])('reads %s', (hash, route) => {
+    expect(parseRoute(hash)).toEqual(route)
+  })
+
+  it.each([
+    '#/unknown',
+    '#text',
+    '#/s',
+    '#/s/ASD',
+    '#/s/asd/other',
+    '#/s/asd/td/2026',
+    '#/s/asd/td/2026-2027/more',
+    '#/d/123',
+    `#/d/${ID}/more`,
+    '#/add/more',
+  ])('reads %j as not found', (hash) => {
     expect(parseRoute(hash)).toEqual({ page: 'notFound' })
   })
+})
+
+it('linkTo builds links that parseRoute understands', () => {
+  expect(linkTo()).toBe('#/')
+  expect(parseRoute(linkTo('s', 'asd', 'td'))).toEqual({ page: 'subject', slug: 'asd', type: 'td' })
 })

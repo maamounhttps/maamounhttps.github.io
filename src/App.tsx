@@ -3,9 +3,7 @@ import { useSession } from './auth/useSession'
 import { Layout } from './components/Layout'
 import { StatusMessage } from './components/StatusMessage'
 import { useI18n } from './i18n/useI18n'
-import { useRoute } from './lib/router'
-import { Home } from './pages/Home'
-import { NotFound } from './pages/NotFound'
+import { MemberArea } from './pages/MemberArea'
 import { SignIn } from './pages/SignIn'
 
 export function App() {
@@ -24,7 +22,6 @@ export function App() {
  */
 function Page({ session }: { session: SessionState }) {
   const { t } = useI18n()
-  const route = useRoute()
 
   switch (session.status) {
     case 'loading':
@@ -44,6 +41,6 @@ function Page({ session }: { session: SessionState }) {
     case 'signedOut':
       return <SignIn problem={session.problem} />
     case 'signedIn':
-      return route.page === 'home' ? <Home email={session.email} /> : <NotFound />
+      return <MemberArea userId={session.userId} email={session.email} />
   }
 }

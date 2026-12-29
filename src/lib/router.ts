@@ -1,20 +1,46 @@
 import { useSyncExternalStore } from 'react'
+import { isDocType, type DocType } from '../library/types'
 
 /**
- * Pages live after the "#", for example https://site/#/subjects.
+ * Pages live after the "#", for example https://site/#/s/asd/td.
  * The browser never sends that part to the server, so refreshing always loads index.html.
  *
  * Do not use the names code, error, error_code, error_description or access_token
  * in a route: the Supabase client also reads the part after "#" when the page opens.
  */
-export type Route = { page: 'home' } | { page: 'notFound' }
+export type Route =
+  | { page: 'home' }
+  | { page: 'subject'; slug: string; type?: DocType; year?: string }
+  | { page: 'document'; id: string }
+  | { page: 'add' }
+  | { page: 'notFound' }
+
+const SLUG = /^[a-z0-9-]+$/
+const YEAR = /^\d{4}-\d{4}$/
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '').split('?')[0] ?? ''
-  const segments = path.split('/').filter((segment) => segment !== '')
+  const [first, second, type, year, extra] = path.split('/').filter((segment) => segment !== '')
 
-  if (segments.length === 0) return { page: 'home' }
+  if (first === undefined) return { page: 'home' }
+  if (first === 'add' && second === undefined) return { page: 'add' }
+  if (first === 'd' && second !== undefined && UUID.test(second) && type === undefined) {
+    return { page: 'document', id: second }
+  }
+  if (first === 's' && second !== undefined && SLUG.test(second) && extra === undefined) {
+    if (type === undefined) return { page: 'subject', slug: second }
+    if (isDocType(type)) {
+      if (year === undefined) return { page: 'subject', slug: second, type }
+      if (YEAR.test(year)) return { page: 'subject', slug: second, type, year }
+    }
+  }
   return { page: 'notFound' }
+}
+
+/** Builds a link, for example linkTo('s', 'asd', 'td') gives "#/s/asd/td". */
+export function linkTo(...segments: string[]): string {
+  return '#/' + segments.map(encodeURIComponent).join('/')
 }
 
 function subscribe(onChange: () => void): () => void {
@@ -22,7 +48,7 @@ function subscribe(onChange: () => void): () => void {
   return () => window.removeEventListener('hashchange', onChange)
 }
 
-/** The current page. React redraws the component when the address changes. */
-export function useRoute(): Route {
-  return parseRoute(useSyncExternalStore(subscribe, () => window.location.hash))
+/** The part after "#". React redraws the component when it changes. */
+export function useHash(): string {
+  return useSyncExternalStore(subscribe, () => window.location.hash)
 }

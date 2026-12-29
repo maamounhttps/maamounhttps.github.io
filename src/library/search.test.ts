@@ -8,11 +8,18 @@ const doc = (title: string, more: Partial<FoundDocument> = {}): FoundDocument =>
   number: 3,
   academic_year: '2026-2027',
   has_solution: false,
-  subject: { name: "Systèmes d'exploitation", slug: 'systemes' },
+  subject: {
+    name: "Systèmes d'exploitation",
+    full_name: "Systèmes d'exploitation",
+    slug: 'systemes',
+  },
   ...more,
 })
 const docs = [
-  doc('Listes chaînées', { has_solution: true, subject: { name: 'ASD', slug: 'asd' } }),
+  doc('Listes chaînées', {
+    has_solution: true,
+    subject: { name: 'ASD', full_name: 'ASD (GLSI2)', slug: 'asd' },
+  }),
   doc('Processus'),
   doc('Résumé', { type: 'resume', number: null, academic_year: '2025-2026' }),
 ]

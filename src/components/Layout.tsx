@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { signOut } from '../auth/session'
-import { APP_NAME } from '../config'
+import { APP_NAME, AUTHOR } from '../config'
 import { useI18n } from '../i18n/useI18n'
 import { useOnline } from '../lib/online'
 import { NAV_PLACE } from './NavBar'
@@ -62,7 +62,10 @@ export function Layout({ signedIn, children }: { signedIn: boolean; children: Re
         {children}
       </main>
 
-      <footer className="footer">{t('footer.independent')}</footer>
+      <footer className="footer">
+        <p>{t('footer.author', { name: AUTHOR })}</p>
+        <p>{t('footer.independent')}</p>
+      </footer>
     </div>
   )
 }

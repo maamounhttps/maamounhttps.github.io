@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { joinClass, type JoinResult } from '../account/api'
+import { MyProposals } from '../components/MyProposals'
 import { StatusMessage } from '../components/StatusMessage'
 import { useI18n } from '../i18n/useI18n'
+import { linkTo } from '../lib/router'
 
 type Problem = Exclude<JoinResult, 'joined'> | 'failed'
 
@@ -63,6 +65,15 @@ export function Join({ email, onJoined }: { email: string; onJoined: () => void 
           {busy ? t('join.busy') : t('join.button')}
         </button>
       </form>
+
+      <h2>{t('propose.noClass')}</h2>
+      <p>{t('propose.noClassText')}</p>
+      <p>
+        <a className="button-second" href={linkTo('propose')}>
+          {t('propose.classTitle')}
+        </a>
+      </p>
+      <MyProposals onRefresh={onJoined} />
     </section>
   )
 }

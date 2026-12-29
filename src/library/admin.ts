@@ -1,5 +1,6 @@
 import type { PostgrestSingleResponse } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import type { ProposedSubject } from './proposals'
 import { plainText } from './search'
 import type { Status } from './types'
 
@@ -31,6 +32,9 @@ export interface FinishedDocument {
 }
 
 export interface AdminOverview {
+  /** The class that "subjects", "members" and the code belong to. */
+  class_id: string
+  classes: { id: string; name: string; level: string }[]
   subjects: AdminSubject[]
   code_expires_at: string | null
   members: Member[]
@@ -41,9 +45,11 @@ export interface AdminOverview {
 /** The free plan: 1 GB for files. */
 export const STORAGE_LIMIT = 1_000_000_000
 
-export async function loadAdminOverview(): Promise<AdminOverview> {
+/** Without a class: the first class of the admin. */
+export async function loadAdminOverview(classId = ''): Promise<AdminOverview> {
   const answer = (await supabase.rpc(
     'admin_overview',
+    classId ? { class_id: classId } : {},
   )) as PostgrestSingleResponse<AdminOverview | null>
   if (!answer.data) throw answer.error ?? new Error('Empty answer')
   return answer.data
@@ -53,6 +59,7 @@ export type AdminProblem =
   | 'invalid'
   | 'notEmpty'
   | 'exists'
+  | 'classExists'
   | 'refused'
   | 'changed'
   | 'duplicate'
@@ -69,6 +76,7 @@ const PROBLEMS: Record<string, AdminProblem> = {
   DF002: 'duplicate',
   DF003: 'changed',
   DF006: 'otherVersion',
+  DF009: 'classExists',
   P0002: 'fileGone',
 }
 
@@ -93,8 +101,18 @@ export function fileCodeOf(name: string): string {
     .slice(0, 20)
 }
 
+/** The address and the download code of a new subject. Arabic letters give neither. */
+function codesOf(name: string) {
+  const [random = 0] = crypto.getRandomValues(new Uint32Array(1))
+  return {
+    slug: slugOf(name) || `matiere-${random.toString(36)}`,
+    file_code: fileCodeOf(name) || 'Matiere',
+  }
+}
+
 export function saveSubject(subject: {
   id: string | null
+  classId: string
   name: string
   file_code: string
   semester: number
@@ -103,8 +121,9 @@ export function saveSubject(subject: {
   return call('admin_save_subject', {
     subject_id: subject.id,
     name: subject.name,
-    slug: slugOf(subject.name),
-    file_code: subject.file_code,
+    slug: codesOf(subject.name).slug,
+    file_code: subject.file_code || codesOf(subject.name).file_code,
+    class_id: subject.classId,
     semester: subject.semester,
     hidden: subject.hidden,
   })
@@ -114,11 +133,39 @@ export const orderSubjects = (ids: string[]) => call('admin_order_subjects', { s
 
 export const deleteSubject = (id: string) => call('admin_delete_subject', { subject_id: id })
 
-export const setClassCode = (code: string, expiresOn: string) =>
-  call('admin_set_class_code', { code, expires_on: expiresOn })
+export const setClassCode = (code: string, expiresOn: string, classId: string) =>
+  call('admin_set_class_code', { code, expires_on: expiresOn, class_id: classId })
 
 export const setModerator = (memberId: string, isModerator: boolean) =>
   call('admin_set_moderator', { member_id: memberId, is_moderator: isModerator })
+
+export const removeMember = (memberId: string, classId: string) =>
+  call('admin_remove_member', { member_id: memberId, class_id: classId })
+
+export const approveClass = (
+  proposalId: string,
+  approved: {
+    name: string
+    level: string
+    subjects: ProposedSubject[]
+    code: string
+    expiresOn: string
+  },
+) =>
+  call('admin_approve_class', {
+    proposal_id: proposalId,
+    class_name: approved.name,
+    level: approved.level,
+    subjects: approved.subjects.map((subject) => ({ ...subject, ...codesOf(subject.name) })),
+    code: approved.code,
+    expires_on: approved.expiresOn,
+  })
+
+export const approveSubject = (proposalId: string, subject: ProposedSubject) =>
+  call('admin_approve_subject', { proposal_id: proposalId, ...subject, ...codesOf(subject.name) })
+
+export const refuseProposal = (proposalId: string, reason: string) =>
+  call('admin_refuse_proposal', { proposal_id: proposalId, reason })
 
 export const restoreDocument = (id: string) => call('admin_restore_document', { document_id: id })
 

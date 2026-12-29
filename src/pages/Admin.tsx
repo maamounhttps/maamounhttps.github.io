@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from 'react'
 import { Breadcrumb } from '../components/Breadcrumb'
 import { LoadView } from '../components/LoadView'
+import { ProposalDecisions } from '../components/ProposalDecisions'
 import { StatusLabel } from '../components/StatusLabel'
 import { StatusMessage } from '../components/StatusMessage'
 import { useI18n } from '../i18n/useI18n'
@@ -13,6 +14,7 @@ import {
   loadAdminOverview,
   newClassCode,
   orderSubjects,
+  removeMember,
   restoreDocument,
   saveSubject,
   setClassCode,
@@ -24,6 +26,17 @@ import {
   type FinishedDocument,
 } from '../library/admin'
 import { fileSize } from '../library/naming'
+import { loadWaitingProposals } from '../library/proposals'
+
+/** Everything on this page. The subjects, the members and the code are those of one class. */
+async function loadPage(classId = '') {
+  const [overview, proposals] = await Promise.all([
+    loadAdminOverview(classId),
+    loadWaitingProposals(),
+  ])
+  return { overview, proposals }
+}
+type PageData = Awaited<ReturnType<typeof loadPage>>
 
 /** Runs one action, then shows the new data. Returns true if it worked. */
 type Run = (action: () => Promise<AdminProblem | null>) => Promise<boolean>
@@ -36,7 +49,7 @@ interface PartProps {
 
 export default function Admin() {
   const { t } = useI18n()
-  const { result, reload } = useLoad(loadAdminOverview, '')
+  const { result, reload } = useLoad(loadPage, '')
   return (
     <section>
       <Breadcrumb links={[]} />
@@ -48,19 +61,27 @@ export default function Admin() {
   )
 }
 
-function Parts({ first }: { first: AdminOverview }) {
+function Parts({ first }: { first: PageData }) {
   const { t } = useI18n()
   // Replaced after each action, so the page never jumps back to "loading".
-  const [data, setData] = useState(first)
+  const [page, setPage] = useState(first)
+  const data = page.overview
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<AdminProblem | 'done' | null>(null)
+
+  async function chooseClass(classId: string) {
+    setBusy(true)
+    setMessage(null)
+    await loadPage(classId).then(setPage, () => setMessage('failed'))
+    setBusy(false)
+  }
 
   const run: Run = async (action) => {
     setBusy(true)
     setMessage(null)
     const problem = await action().catch(() => 'failed' as const)
     // After a refusal too: perhaps the page was showing old data.
-    await loadAdminOverview().then(setData, () => {})
+    await loadPage(data.class_id).then(setPage, () => {})
     setBusy(false)
     setMessage(problem ?? 'done')
     return problem === null
@@ -81,10 +102,30 @@ function Parts({ first }: { first: AdminOverview }) {
           <StatusMessage kind="error" text={t(`admin.${message}`)} />
         )}
       </div>
+      <ProposalDecisions proposals={page.proposals} run={run} busy={busy} />
+      <h2>{t('admin.class')}</h2>
+      <div className="field">
+        <label htmlFor="admin-class">{t('admin.chooseClass')}</label>
+        <select
+          id="admin-class"
+          value={data.class_id}
+          disabled={busy}
+          onChange={(event) => void chooseClass(event.target.value)}
+        >
+          {data.classes.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name} ({option.level})
+            </option>
+          ))}
+        </select>
+      </div>
+      {/* The key empties the forms: a text written for one class never goes to another. */}
+      <div key={data.class_id}>
+        <Subjects {...props} />
+        <ClassCode {...props} />
+        <Members {...props} />
+      </div>
       <Storage {...props} />
-      <Subjects {...props} />
-      <ClassCode {...props} />
-      <Members {...props} />
     </>
   )
 }
@@ -261,6 +302,7 @@ function Subjects({ data, run, busy }: PartProps) {
               {isEditing && (
                 <SubjectForm
                   subject={subject}
+                  classId={data.class_id}
                   run={run}
                   busy={busy}
                   onSaved={() => setEditing(null)}
@@ -273,7 +315,13 @@ function Subjects({ data, run, busy }: PartProps) {
       <details className="guide">
         <summary>{t('admin.newSubject')}</summary>
         {/* The key empties the form when a subject was added. */}
-        <SubjectForm key={subjects.length} subject={null} run={run} busy={busy} />
+        <SubjectForm
+          key={subjects.length}
+          subject={null}
+          classId={data.class_id}
+          run={run}
+          busy={busy}
+        />
       </details>
     </section>
   )
@@ -281,6 +329,7 @@ function Subjects({ data, run, busy }: PartProps) {
 
 function SubjectForm(props: {
   subject: AdminSubject | null
+  classId: string
   run: Run
   busy: boolean
   onSaved?: () => void
@@ -298,8 +347,9 @@ function SubjectForm(props: {
     const saved = await props.run(() =>
       saveSubject({
         id: subject?.id ?? null,
+        classId: props.classId,
         name,
-        file_code: fileCode || fileCodeOf(name),
+        file_code: fileCode,
         semester,
         hidden,
       }),
@@ -367,7 +417,7 @@ function ClassCode({ data, run, busy }: PartProps) {
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const clean = code.trim().toUpperCase()
-    if (await run(() => setClassCode(clean, date))) {
+    if (await run(() => setClassCode(clean, date, data.class_id))) {
       setSaved(clean)
       setCode('')
     }
@@ -432,14 +482,24 @@ function Members({ data, run, busy }: PartProps) {
               {t(`role.${member.role}`)}, {new Date(member.joined_at).toLocaleDateString(language)}
             </p>
             {member.role !== 'admin' && (
-              <ConfirmButton
-                label={
-                  member.role === 'student' ? t('admin.makeModerator') : t('admin.makeStudent')
-                }
-                confirm={t('admin.confirmRole', { name: member.display_name })}
-                disabled={busy}
-                onConfirm={() => void run(() => setModerator(member.id, member.role === 'student'))}
-              />
+              <div className="mine-actions">
+                <ConfirmButton
+                  label={
+                    member.role === 'student' ? t('admin.makeModerator') : t('admin.makeStudent')
+                  }
+                  confirm={t('admin.confirmRole', { name: member.display_name })}
+                  disabled={busy}
+                  onConfirm={() =>
+                    void run(() => setModerator(member.id, member.role === 'student'))
+                  }
+                />
+                <ConfirmButton
+                  label={t('admin.removeMember')}
+                  confirm={t('admin.confirmRemove', { name: member.display_name })}
+                  disabled={busy}
+                  onConfirm={() => void run(() => removeMember(member.id, data.class_id))}
+                />
+              </div>
             )}
           </li>
         ))}

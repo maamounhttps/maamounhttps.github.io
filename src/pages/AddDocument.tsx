@@ -326,7 +326,7 @@ function AddForm({ subjects, start, action, oldTitle, userId, canPublish }: Form
             <option value="">{t('add.choose')}</option>
             {subjects.map((subject) => (
               <option key={subject.id} value={subject.id}>
-                {subject.name}
+                {subject.full_name}
               </option>
             ))}
           </select>

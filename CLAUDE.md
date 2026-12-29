@@ -2,7 +2,7 @@
 
 Reviewed library of course documents for one class. The full specification is in `PROMPT_CLAUDE_CODE.md`: read it before starting a phase. Independent student project: never present it as an official university site, never use the university's logo.
 
-**Phases 0 to 6 are finished and online (5 is the wanted board, 6 the design).** For new work: one phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
+**Current phase: 7 (several classes). Then 8: offline exam packs.** Phases 0 to 6 are finished and online. One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
 
 ## Commands (Windows, PowerShell)
 
@@ -46,6 +46,8 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - Decisions and reports share one lock (`daftari review`). Approving archives every other online version of the same document (`private.all_versions`).
 - Files are deleted only through Storage, never with SQL. The admin can delete the file of a rejected, archived or removed document (`private.is_finished`), and restore it while the file exists. `DF006`: another version is online.
 - Wanted board: "found" is worked out each time (`private.request_answer`), never stored, except for a request without a number. Members never see who asks. `DF007` already online, `DF008` 5 open requests.
+- Several classes: one class per person, except the admin, who is in all of them. A moderator decides only in their own class (`private.can_review`). Subject addresses are unique on the whole site: the second "ASD" is `asd-2`. The same file can be published once per class.
+- Proposals: anyone signed in proposes a class, members propose a subject, only the admin decides. `DF009` already exists, `DF010` too many proposals.
 - Helper functions used by policies live in the schema `private`, which the API does not expose.
 
 ## Conventions
@@ -61,7 +63,7 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - Routes live after `#`. Never name a route parameter `code`, `error`, `error_code`, `error_description` or `access_token`.
 - No invented documents, users or statistics. Test data is clearly labelled.
 - Do not commit or push unless the owner asks.
-- `Search`, `Wanted`, `Admin`, `Review` and `AddDocument` are downloaded only when they open, inside `LazyPage`.
+- `Search`, `Wanted`, `Propose`, `Admin`, `Review` and `AddDocument` are downloaded only when they open, inside `LazyPage`.
 
 ## Security rules
 

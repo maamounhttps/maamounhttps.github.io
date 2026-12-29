@@ -19,6 +19,7 @@ export const TABLES = [
   { name: 'documents', order: 'id' },
   { name: 'reports', order: 'id' },
   { name: 'review_log', order: 'id' },
+  { name: 'proposals', order: 'id' },
   { name: 'requests', order: 'id' },
   { name: 'request_votes', order: 'request_id', then: 'user_id' },
 ]

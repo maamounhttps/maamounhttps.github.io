@@ -65,7 +65,7 @@ interface ResultsProps {
 
 function Results({ documents, filters, change }: ResultsProps) {
   const { t } = useI18n()
-  const subjects = new Map(documents.map((doc) => [doc.subject.slug, doc.subject.name]))
+  const subjects = new Map(documents.map((doc) => [doc.subject.slug, doc.subject.full_name]))
   const found = searchDocuments(documents, filters)
 
   return (
@@ -160,7 +160,7 @@ function Results({ documents, filters, change }: ResultsProps) {
       ) : (
         <ul className="folders">
           {found.map((doc) => (
-            <DocumentRow key={doc.id} doc={doc} subject={doc.subject.name} />
+            <DocumentRow key={doc.id} doc={doc} subject={doc.subject.full_name} />
           ))}
         </ul>
       )}

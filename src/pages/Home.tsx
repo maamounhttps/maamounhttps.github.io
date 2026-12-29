@@ -4,8 +4,10 @@ import { useI18n } from '../i18n/useI18n'
 import { linkTo } from '../lib/router'
 import { useLoad } from '../lib/useLoad'
 import { loadSubjects } from '../library/api'
+import { loadWaitingProposals } from '../library/proposals'
 import { countOpenRequests } from '../library/requests'
 import { loadReviewQueue } from '../library/review'
+import type { Subject } from '../library/types'
 
 /** The number of cover colours in tokens.css. */
 const COVERS = 8
@@ -20,7 +22,7 @@ export function Home({ isReviewer, isAdmin }: { isReviewer: boolean; isAdmin: bo
       <div className="shortcuts">
         <WantedLink />
         {isReviewer && <ReviewLink />}
-        {isAdmin && <a href={linkTo('admin')}>{t('admin.title')}</a>}
+        {isAdmin && <AdminLink />}
       </div>
       <LoadView result={result} reload={reload}>
         {(subjects) => {
@@ -32,37 +34,68 @@ export function Home({ isReviewer, isAdmin }: { isReviewer: boolean; isAdmin: bo
               </div>
             )
           }
-          const semesters = [...new Set(subjects.map((subject) => subject.semester))]
-          return semesters.map((semester) => (
-            <section key={semester}>
-              <h2>{t('home.semester', { number: String(semester) })}</h2>
-              <ul className="covers">
-                {subjects.map(
-                  // The colour comes from the place in the whole list, so two neighbours differ.
-                  (subject, index) =>
-                    subject.semester === semester && (
-                      <li key={subject.id}>
-                        <a
-                          className={`cover cover-${(index % COVERS) + 1}`}
-                          href={linkTo('s', subject.slug)}
-                        >
-                          <span className="cover-label">
-                            {subject.name}
-                            {subject.hidden && (
-                              <span className="cover-note">({t('home.hidden')})</span>
-                            )}
-                          </span>
-                        </a>
-                      </li>
-                    ),
-                )}
-              </ul>
+          const classes = [...new Set(subjects.map((subject) => subject.class_name))]
+          if (classes.length === 1) return <Semesters subjects={subjects} />
+          // Only the admin is in several classes.
+          return classes.map((name) => (
+            <section key={name}>
+              <h2>{t('home.class', { name })}</h2>
+              <Semesters subjects={subjects.filter((subject) => subject.class_name === name)} />
             </section>
           ))
         }}
       </LoadView>
+      {!isAdmin && (
+        <p>
+          <a className="button-second" href={linkTo('propose')}>
+            {t('propose.subjectTitle')}
+          </a>
+        </p>
+      )}
       <InstallHint />
     </section>
+  )
+}
+
+/** The notebooks of one class. */
+function Semesters({ subjects }: { subjects: Subject[] }) {
+  const { t } = useI18n()
+  const semesters = [...new Set(subjects.map((subject) => subject.semester))]
+  return semesters.map((semester) => (
+    <section key={semester}>
+      <h2>{t('home.semester', { number: String(semester) })}</h2>
+      <ul className="covers">
+        {subjects.map(
+          // The colour comes from the place in the whole list, so two neighbours differ.
+          (subject, index) =>
+            subject.semester === semester && (
+              <li key={subject.id}>
+                <a
+                  className={`cover cover-${(index % COVERS) + 1}`}
+                  href={linkTo('s', subject.slug)}
+                >
+                  <span className="cover-label">
+                    {subject.name}
+                    {subject.hidden && <span className="cover-note">({t('home.hidden')})</span>}
+                  </span>
+                </a>
+              </li>
+            ),
+        )}
+      </ul>
+    </section>
+  ))
+}
+
+/** With the number of classes and subjects that wait for a decision. */
+function AdminLink() {
+  const { t } = useI18n()
+  const { result } = useLoad(loadWaitingProposals, '')
+  return (
+    <a href={linkTo('admin')}>
+      {t('admin.title')}
+      {result.status === 'ready' && ` (${result.data.length})`}
+    </a>
   )
 }
 

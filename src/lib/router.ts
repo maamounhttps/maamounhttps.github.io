@@ -26,6 +26,7 @@ export type Route =
   | { page: 'replace'; id: string }
   | { page: 'resend'; id: string }
   | { page: 'mine' }
+  | { page: 'propose' }
   | { page: 'review' }
   | { page: 'admin' }
   | { page: 'search'; filters: SearchFilters }
@@ -45,6 +46,7 @@ export function parseRoute(hash: string): Route {
     if (first === 'add') return { page: 'add', ...parsePrefill(query) }
     if (first === 'wanted') return { page: 'wanted', prefill: parsePrefill(query) }
     if (first === 'mine') return { page: 'mine' }
+    if (first === 'propose') return { page: 'propose' }
     if (first === 'review') return { page: 'review' }
     if (first === 'admin') return { page: 'admin' }
     if (first === 'search') return parseSearch(new URLSearchParams(query))

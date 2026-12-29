@@ -224,6 +224,8 @@ async function main() {
     words.filter((word) => word === 'wrong_code').length === 5 && words.includes('too_many_attempts'),
     words,
   )
+
+  await classTests(subjectId)
 }
 
 /** Phase 3: decisions, versions and reports. */
@@ -603,6 +605,156 @@ async function requestTests(subjectId) {
   check('a reviewer can close a request', !closed.error, closed.error)
 }
 
+/** Phase 7: proposals, and a second class that stays separate from the first. */
+async function classTests(subjectId) {
+  const { admin, student, moderator, outsider } = people
+  const className = `TEST ${run}`
+  const propose = (client, name = className) =>
+    client.rpc('propose_class', {
+      class_name: name,
+      level: 'L2',
+      display_name: 'Test delegate',
+      subjects: [{ name: 'ASD', semester: 1 }],
+      message: `TEST ${run}`,
+    })
+  const mine = async (person) => must(await person.client.rpc('my_proposals'), 'my proposals')
+
+  check('a visitor cannot propose', (await propose(visitor)).error?.code === '42501')
+  // Three at the same moment, to check that speed does not help.
+  const same = await Promise.all([1, 2, 3].map((n) => propose(outsider.client, `${className} ${n}`)))
+  check(
+    'one waiting class per person, even all at once',
+    same.filter((a) => !a.error).length === 1 &&
+      same.every((a) => !a.error || a.error.code === 'DF010'),
+    same,
+  )
+  const [{ id }] = await mine(outsider)
+  const approve = (client, code) =>
+    client.rpc('admin_approve_class', {
+      proposal_id: id,
+      class_name: className,
+      level: 'L2',
+      subjects: [{ name: 'ASD', semester: 1, slug: 'asd', file_code: 'ASD' }],
+      code,
+      expires_on: '2099-08-31',
+    })
+  const code = `TEST-${randomBytes(8).toString('hex')}`
+  const notAdmin = [student, moderator, outsider].map((person) => person.client).concat(visitor)
+  const refused = await Promise.all(
+    notAdmin.flatMap((client) => [
+      approve(client, code),
+      client.rpc('admin_proposals'),
+      client.rpc('admin_refuse_proposal', { proposal_id: id, reason: 'TEST' }),
+      client.from('proposals').select('*'),
+      client.from('proposals').update({ status: 'approved' }).eq('id', id),
+    ]),
+  )
+  check('only the admin reads and decides', refused.every((a) => a.error?.code === '42501'), refused)
+  check('other people do not see a proposal', (await mine(student)).length === 0)
+  const waiting = must(await admin.client.rpc('admin_proposals'), 'waiting').find((p) => p.id === id)
+  check('the admin gets the address to send the code', waiting?.email?.includes(run), waiting)
+
+  const twice = await Promise.all([approve(admin.client, code), approve(admin.client, code)])
+  check('approving twice creates one class', twice.filter((a) => !a.error).length === 1, twice)
+  const seen = must(await outsider.client.from('subjects').select('id, name, slug'), 'subjects')
+  check(
+    'the person is in the new class and sees only its subject',
+    seen.length === 1 && seen[0].name === 'ASD' && seen[0].slug !== 'asd',
+    seen,
+  )
+  const before = await student.client.from('subjects').select('id').eq('id', seen[0].id)
+  check('another class does not see it', nothing(before), before)
+
+  // The same file in both classes
+  const publish = async (subject) => {
+    const path = newPath(admin)
+    must(await upload(admin.client, path, pdf('two classes')), 'class file')
+    const answer = await admin.client.rpc('admin_publish_document', {
+      subject_id: subject,
+      type: 'td',
+      number: 1,
+      title: `TEST class ${run}`,
+      academic_year: '2026-2027',
+      has_solution: false,
+      sharing_basis: 'own_work',
+      file_path: path,
+      file_hash: hashOf('two classes'),
+      page_count: 1,
+    })
+    if (answer.data) documents.push(answer.data)
+    return { ...answer, path }
+  }
+  const first = await publish(subjectId)
+  const second = await publish(seen[0].id)
+  const again = await publish(subjectId)
+  check('the same file: once per class', !first.error && !second.error, [first, second])
+  check('but not twice in one class', again.error?.code === 'DF002', again)
+
+  // The new class sends a document. Only its own people and the admin can see it.
+  const path = newPath(outsider)
+  must(await upload(outsider.client, path, pdf('class two')), 'second class file')
+  const sent = await outsider.client.rpc('submit_document', {
+    subject_id: seen[0].id,
+    type: 'td',
+    number: 2,
+    title: `TEST waiting ${run}`,
+    academic_year: '2026-2027',
+    has_solution: false,
+    sharing_basis: 'own_work',
+    file_path: path,
+    file_hash: hashOf('class two'),
+    page_count: 1,
+    replaces_id: null,
+  })
+  check('a member of the new class can send a document', !sent.error, sent.error)
+  documents.push(sent.data)
+  for (const [name, person] of Object.entries({ student, moderator })) {
+    const answers = await Promise.all([
+      person.client.from('documents').select('id').in('id', [second.data, sent.data]),
+      files(person.client).createSignedUrl(second.path, 60),
+      files(person.client).createSignedUrl(path, 60),
+      person.client.rpc('review_details', { document_id: sent.data }),
+      person.client.rpc('review_document', {
+        document_id: sent.data,
+        file_path: path,
+        decision: 'approve',
+        reason: null,
+      }),
+    ])
+    check(`the ${name} of another class can neither read nor decide`, answers.every(nothing), answers)
+  }
+  const queue = must(await moderator.client.rpc('review_queue'), 'queue')
+  check('nor see it in the list', !JSON.stringify(queue).includes(sent.data))
+  const other = await outsider.client.from('documents').select('id').eq('id', first.data)
+  check('the new class does not read the first one', nothing(other), other)
+  const link = await files(admin.client).createSignedUrl(path, 60)
+  check('the admin reads both', !link.error, link.error)
+
+  // Subjects
+  const subject = (n) =>
+    student.client.rpc('propose_subject', {
+      name: `TEST ${run} ${n}`,
+      semester: 1,
+      message: null,
+    })
+  const many = await Promise.all([1, 2, 3, 4, 5].map(subject))
+  check(
+    'at most 3 waiting subjects, even all at once',
+    many.filter((a) => !a.error).length === 3 &&
+      many.every((a) => !a.error || a.error.code === 'DF010'),
+    many,
+  )
+  const [{ id: subjectProposal }] = await mine(student)
+  const byModerator = await moderator.client.rpc('admin_approve_subject', {
+    proposal_id: subjectProposal,
+    name: 'TEST',
+    slug: 'test',
+    file_code: 'TEST',
+    semester: 1,
+  })
+  check('a moderator cannot approve a subject', byModerator.error?.code === '42501', byModerator)
+}
+
 async function cleanUp() {
   const problems = []
   const note = (step, { error }) => error && problems.push(`${step}: ${error.message}`)
@@ -615,6 +767,13 @@ async function cleanUp() {
   if (paths.length) note('files', await files(owner).remove(paths))
   for (const person of Object.values(people)) {
     note('person', await owner.auth.admin.deleteUser(person.id))
+  }
+  // The class of the tests. Its members and its code go with it.
+  const created = await owner.from('classes').select('id').eq('name', `TEST ${run}`)
+  note('find class', created)
+  for (const { id } of created.data ?? []) {
+    note('subjects', await owner.from('subjects').delete().eq('class_id', id))
+    note('class', await owner.from('classes').delete().eq('id', id))
   }
   console.log(problems.length ? `CLEAN-UP PROBLEMS: ${problems.join('; ')}` : 'Test data deleted.')
 }

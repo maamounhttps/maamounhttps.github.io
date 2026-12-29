@@ -20,7 +20,7 @@ if (!process.argv[2] || !existsSync(path.join(folder, 'documents.json'))) {
 }
 const filesFolder = path.join(folder, '../files')
 /** These tables did not exist yet when the oldest backups were made. */
-const ADDED_LATER = ['requests', 'request_votes']
+const ADDED_LATER = ['requests', 'request_votes', 'proposals']
 const read = (name) => {
   const file = path.join(folder, `${name}.json`)
   if (!existsSync(file) && ADDED_LATER.includes(name)) return []

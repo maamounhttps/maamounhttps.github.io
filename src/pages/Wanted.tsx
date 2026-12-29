@@ -102,7 +102,7 @@ function BoardView({ first, prefill, isReviewer }: BoardProps) {
           <option value="">{t('search.all')}</option>
           {first.subjects.map((option) => (
             <option key={option.id} value={option.slug}>
-              {option.name}
+              {option.full_name}
             </option>
           ))}
         </select>
@@ -327,7 +327,7 @@ function AskForm({ subjects, prefill, run, busy }: AskProps) {
           <option value="">{t('add.choose')}</option>
           {subjects.map((subject) => (
             <option key={subject.id} value={subject.slug}>
-              {subject.name}
+              {subject.full_name}
             </option>
           ))}
         </select>

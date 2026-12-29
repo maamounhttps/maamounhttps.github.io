@@ -22,6 +22,7 @@ describe('parseRoute', () => {
     ['#/mine', { page: 'mine' }],
     ['#/review', { page: 'review' }],
     ['#/admin', { page: 'admin' }],
+    ['#/propose', { page: 'propose' }],
     ['#/wanted', { page: 'wanted', prefill: {} }],
     ['#/wanted?number=0&type=x', { page: 'wanted', prefill: {} }],
     ['#/add?number=100', { page: 'add' }],

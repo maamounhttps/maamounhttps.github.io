@@ -11,6 +11,9 @@ export interface Subject {
   slug: string
   file_code: string
   hidden: boolean
+  class_name: string
+  /** With the class, for the admin, who is in several classes: "ASD (GLSI2)". */
+  full_name: string
 }
 
 export const STATUSES = [

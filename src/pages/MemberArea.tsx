@@ -15,6 +15,7 @@ import { SubjectPage } from './SubjectPage'
 // Downloaded only when they open, so that the home page starts faster on a slow phone.
 const AddDocument = lazy(() => import('./AddDocument'))
 const Admin = lazy(() => import('./Admin'))
+const Propose = lazy(() => import('./Propose'))
 const Review = lazy(() => import('./Review'))
 const Search = lazy(() => import('./Search'))
 const Wanted = lazy(() => import('./Wanted'))
@@ -29,10 +30,21 @@ export function MemberArea({ userId, email }: { userId: string; email: string })
         account.is_member ? (
           <Library userId={userId} role={account.role} />
         ) : (
-          <Join email={email} onJoined={reload} />
+          <Newcomer email={email} onJoined={reload} />
         )
       }
     </LoadView>
+  )
+}
+
+/** Signed in, but in no class yet: enter a code, or propose a class. */
+function Newcomer(props: { email: string; onJoined: () => void }) {
+  const { page } = parseRoute(useHash())
+  if (page !== 'propose') return <Join {...props} />
+  return (
+    <LazyPage>
+      <Propose isMember={false} />
+    </LazyPage>
   )
 }
 
@@ -89,6 +101,12 @@ function Page({ userId, role, hash, route }: PageProps) {
       )
     case 'mine':
       return <MyDocuments />
+    case 'propose':
+      return (
+        <LazyPage key="propose">
+          <Propose isMember />
+        </LazyPage>
+      )
     case 'review':
       if (!isReviewer) return <NotFound />
       return (

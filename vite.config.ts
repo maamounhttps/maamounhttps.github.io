@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { createReadStream, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
@@ -38,6 +39,9 @@ function htmlPlugin(supabaseUrl: string, isBuild: boolean): Plugin {
                 },
                 injectTo: 'head-prepend',
               },
+              { tag: 'link', attrs: { rel: 'manifest', href: '/manifest.webmanifest' } },
+              // Starts the connection to Supabase while the site is still loading.
+              { tag: 'link', attrs: { rel: 'preconnect', href: supabaseUrl, crossorigin: '' } },
             ]
           : [],
       }
@@ -79,6 +83,58 @@ function pdfAssetsPlugin(): Plugin {
   }
 }
 
+/** What a phone needs to install the site: its name, its icons, and the service worker. */
+function installPlugin(): Plugin {
+  return {
+    name: 'daftari-install',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const icon = (name: string, size: number, purpose: string) => ({
+        src: `/icons/${name}.png`,
+        sizes: `${size}x${size}`,
+        type: 'image/png',
+        purpose,
+      })
+      const manifest = {
+        id: '/',
+        name: APP_NAME,
+        short_name: APP_NAME,
+        description: 'Documents de cours vérifiés. Projet étudiant indépendant.',
+        lang: 'fr',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        background_color: '#f6f7f5',
+        theme_color: '#1f5f5b',
+        icons: [
+          icon('icon-192', 192, 'any'),
+          icon('icon-512', 512, 'any'),
+          icon('maskable-512', 512, 'maskable'),
+        ],
+      }
+      this.emitFile({
+        type: 'asset',
+        fileName: 'manifest.webmanifest',
+        source: JSON.stringify(manifest, null, 2),
+      })
+
+      // Only what the first page needs. The rest is kept when somebody uses it.
+      const files = Object.values(bundle)
+        .filter((file) => (file.type === 'chunk' ? file.isEntry : file.fileName.endsWith('.css')))
+        .flatMap((file) => [file.fileName, ...(file.type === 'chunk' ? file.imports : [])])
+        .map((name) => `/${name}`)
+      const list = JSON.stringify([...new Set(files)].sort())
+      const template = readFileSync(path.resolve(import.meta.dirname, 'src/sw.js'), 'utf8')
+      const version = createHash('sha256').update(list).digest('hex').slice(0, 12)
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source: template.replace('__VERSION__', version).replace('__FILES__', list),
+      })
+    },
+  }
+}
+
 export default defineConfig(({ command, mode }) => {
   // Stops here, with a clear message, if a value is missing or if a secret key was pasted.
   const env = checkEnv(loadEnv(mode, process.cwd(), 'VITE_'))
@@ -86,7 +142,12 @@ export default defineConfig(({ command, mode }) => {
   return {
     // The site is at the root of https://<org>.github.io/
     base: '/',
-    plugins: [react(), htmlPlugin(env.supabaseUrl, command === 'build'), pdfAssetsPlugin()],
+    plugins: [
+      react(),
+      htmlPlugin(env.supabaseUrl, command === 'build'),
+      pdfAssetsPlugin(),
+      installPlugin(),
+    ],
     // Google sends the user back to this exact address, so never switch port silently.
     server: { port: 5173, strictPort: true },
   }

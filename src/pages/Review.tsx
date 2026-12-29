@@ -15,7 +15,7 @@ import {
 } from '../library/review'
 
 /** Everything that waits for a decision. For the admin and the moderators. */
-export function Review() {
+export default function Review() {
   const { t, language } = useI18n()
   const { result, reload } = useLoad(loadReviewQueue, '')
 

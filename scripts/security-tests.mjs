@@ -207,6 +207,7 @@ async function main() {
 
   await reviewTests(subjectId)
   await sendingTests(subjectId, published)
+  await adminTests(subjectId, published)
 
   // Wrong class codes: 6 at the same moment, to check that speed does not help.
   const guesses = await Promise.all(
@@ -335,6 +336,67 @@ async function reviewTests(subjectId) {
   const more = await Promise.all([own, current].map((doc) => report(student.client, doc, 'other')))
   const codes = more.map((a) => a.error?.code ?? 'ok').sort()
   check('at most 3 reports a day', codes.join() === 'DF004,ok', codes)
+}
+
+/** Phase 4: the admin page. The admin never changes the class code here: it may be in use. */
+async function adminTests(subjectId, publishedPath) {
+  const { admin, student, other, moderator, outsider } = people
+  const target = documents[0] // published by the admin at the start
+  const calls = [
+    ['admin_overview', {}],
+    [
+      'admin_save_subject',
+      { subject_id: null, name: 'TEST', slug: `test-${run}`, file_code: 'T', semester: 1, hidden: true },
+    ],
+    ['admin_order_subjects', { subject_ids: [subjectId] }],
+    ['admin_delete_subject', { subject_id: subjectId }],
+    ['admin_set_class_code', { code: `TEST-${run}-CODE`, expires_on: '2099-01-01' }],
+    ['admin_set_moderator', { member_id: student.id, is_moderator: true }],
+    ['admin_restore_document', { document_id: target }],
+  ]
+  const clients = [student.client, moderator.client, outsider.client, visitor]
+  const answers = await Promise.all(
+    clients.flatMap((client) => calls.map(([name, values]) => client.rpc(name, values))),
+  )
+  check(
+    'admin functions are closed to everybody else',
+    answers.every((answer) => answer.error?.code === '42501'),
+    answers.map((answer) => answer.error?.code ?? 'OPEN'),
+  )
+
+  const overview = must(await admin.client.rpc('admin_overview'), 'overview')
+  check('the admin page shows no email address', !JSON.stringify(overview).includes('@'))
+  check('the storage used is counted', overview.storage.some((part) => part.bytes > 0))
+  const setModerator = (id, value) =>
+    admin.client.rpc('admin_set_moderator', { member_id: id, is_moderator: value })
+  must(await setModerator(other.id, true), 'moderator')
+  const reads = await other.client.rpc('review_queue')
+  must(await setModerator(other.id, false), 'student')
+  const blocked = await other.client.rpc('review_queue')
+  check('a role changes at once, both ways', !reads.error && blocked.error?.code === '42501')
+  const self = await setModerator(admin.id, false)
+  check('the role of the admin cannot change', self.error?.code === '42501', self)
+  const full = await admin.client.rpc('admin_delete_subject', { subject_id: subjectId })
+  check('a subject with documents cannot be deleted', Boolean(full.error), full)
+
+  // Freeing space, through the real Storage
+  const exists = async () => !(await files(owner).createSignedUrl(publishedPath, 60)).error
+  await files(admin.client).remove([publishedPath])
+  check('the admin cannot delete a published file', await exists())
+  const setStatus = async (status) =>
+    must(await owner.from('documents').update({ status }).eq('id', target), 'status')
+  await setStatus('hidden')
+  const restored = await admin.client.rpc('admin_restore_document', { document_id: target })
+  check('a removed document can come back', !restored.error, restored.error)
+  await setStatus('archived')
+  await files(moderator.client).remove([publishedPath])
+  await files(student.client).remove([publishedPath])
+  check('nobody else can free space', await exists())
+  const freed = await files(admin.client).remove([publishedPath])
+  check('the admin frees the space of a replaced document', freed.data?.length === 1, freed)
+  check('the file is really gone', !(await exists()))
+  const late = await admin.client.rpc('admin_restore_document', { document_id: target })
+  check('without its file, it cannot come back', late.error?.code === 'P0002', late)
 }
 
 /** Phase 2: what a member can send. */

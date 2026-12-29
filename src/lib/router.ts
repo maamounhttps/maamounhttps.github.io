@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import type { SearchFilters } from '../library/search'
 import { isDocType, type DocType } from '../library/types'
 
 /**
@@ -17,6 +18,8 @@ export type Route =
   | { page: 'resend'; id: string }
   | { page: 'mine' }
   | { page: 'review' }
+  | { page: 'admin' }
+  | { page: 'search'; filters: SearchFilters }
   | { page: 'notFound' }
 
 const SLUG = /^[a-z0-9-]+$/
@@ -32,6 +35,8 @@ export function parseRoute(hash: string): Route {
     if (first === 'add') return parseAdd(new URLSearchParams(query))
     if (first === 'mine') return { page: 'mine' }
     if (first === 'review') return { page: 'review' }
+    if (first === 'admin') return { page: 'admin' }
+    if (first === 'search') return parseSearch(new URLSearchParams(query))
   }
   if (second !== undefined && UUID.test(second) && type === undefined) {
     if (first === 'replace') return { page: 'replace', id: second }
@@ -65,6 +70,31 @@ function parseAdd(query: URLSearchParams): Route {
 
 export function linkToAdd(folder: { subject: string; type: DocType; year?: string }): string {
   return `#/add?${new URLSearchParams({ ...folder }).toString()}`
+}
+
+function parseSearch(query: URLSearchParams): Route {
+  const subject = query.get('subject') ?? ''
+  const type = query.get('type') ?? ''
+  const year = query.get('year') ?? ''
+  return {
+    page: 'search',
+    filters: {
+      q: (query.get('q') ?? '').slice(0, 100),
+      subject: SLUG.test(subject) ? subject : '',
+      type: isDocType(type) ? type : '',
+      year: YEAR.test(year) ? year : '',
+      solution: query.get('solution') === '1',
+    },
+  }
+}
+
+export function linkToSearch(filters: SearchFilters): string {
+  const query = new URLSearchParams()
+  for (const name of ['q', 'subject', 'type', 'year'] as const) {
+    if (filters[name]) query.set(name, filters[name])
+  }
+  if (filters.solution) query.set('solution', '1')
+  return query.size === 0 ? '#/search' : `#/search?${query.toString()}`
 }
 
 /** Builds a link, for example linkTo('s', 'asd', 'td') gives "#/s/asd/td". */

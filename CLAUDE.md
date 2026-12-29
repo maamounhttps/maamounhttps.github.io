@@ -2,7 +2,7 @@
 
 Reviewed library of course documents for one class. The full specification is in `PROMPT_CLAUDE_CODE.md`: read it before starting a phase. Independent student project: never present it as an official university site, never use the university's logo.
 
-**Current phase: 3 (review).** Phases 0, 1 and 2 are finished. One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
+**Current phase: 4 (polish).** Phases 0 to 3 are finished. One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
 
 ## Commands (Windows, PowerShell)
 
@@ -13,6 +13,7 @@ Reviewed library of course documents for one class. The full specification is in
 | `npm run lint` | ESLint |
 | `npm test` | Vitest |
 | `npm run test:security` | Database and Storage rules, on the project `daftari-test` only (needs `.env.test.local`) |
+| `npm run backup` | Saves tables and files next to the project, in `daftari-backup`. See `SAUVEGARDE.md` |
 | `npm run build` | Production build in `dist` (needs the same two values) |
 
 Run typecheck, lint, tests and build before saying that a phase is finished, and report failures honestly.
@@ -28,6 +29,7 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - `src/library/`: subjects, documents, files, PDF reading. `send.ts` sends a file, then creates the document. `review.ts`: decisions and reports
 - `src/photos/`: turn, crop and shrink photos, warnings, and our own small PDF builder
 - `src/pages/`, `src/components/`, `src/styles/`
+- `src/sw.js`: service worker, filled in by `vite.config.ts`. It never keeps documents or answers of Supabase
 - `supabase/migrations/`: every database change, as SQL files. Never edit a file that was already run: add a new one
 - `supabase/manual/`: read-only check and example commands for the SQL Editor
 - `.github/workflows/deploy.yml`: checks, then publishes `main` to GitHub Pages
@@ -41,6 +43,7 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - Limits per person: 10 pending documents, 20 files a day, 5 files without a document. Error codes: `DF001` too many pending, `DF002` already published, `DF003` changed or already decided, `DF004` 3 reports today, `DF005` already reported.
 - Storage checks only the declared type: a fake PDF can be sent. Reviewers are the real protection.
 - Decisions and reports share one lock (`daftari review`). Approving archives every other online version of the same document (`private.all_versions`).
+- Files are deleted only through Storage, never with SQL. The admin can delete the file of a rejected, archived or removed document (`private.is_finished`), and restore it while the file exists. `DF006`: another version is online.
 - Helper functions used by policies live in the schema `private`, which the API does not expose.
 
 ## Conventions
@@ -54,6 +57,7 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - Routes live after `#`. Never name a route parameter `code`, `error`, `error_code`, `error_description` or `access_token`.
 - No invented documents, users or statistics. Test data is clearly labelled.
 - Do not commit or push unless the owner asks.
+- `Search`, `Admin`, `Review` and `AddDocument` are downloaded only when they open, inside `LazyPage`.
 
 ## Security rules
 

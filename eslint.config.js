@@ -16,7 +16,28 @@ export default defineConfig([
   {
     files: ['scripts/**/*.mjs'],
     languageOptions: { 
-      globals: { console: 'readonly', Blob: 'readonly', URL: 'readonly', fetch: 'readonly' },
+      globals: {
+        console: 'readonly',
+        Blob: 'readonly',
+        Buffer: 'readonly',
+        URL: 'readonly',
+        fetch: 'readonly',
+      },
+    },
+    rules: { 'no-unused-vars': ['error', { argsIgnorePattern: '^_' }] },
+  },
+  {
+    files: ['src/sw.js'],
+    languageOptions: {
+      globals: {
+        self: 'readonly',
+        caches: 'readonly',
+        fetch: 'readonly',
+        Request: 'readonly',
+        URL: 'readonly',
+        AbortSignal: 'readonly',
+        __FILES__: 'readonly',
+      },
     },
   },
   {

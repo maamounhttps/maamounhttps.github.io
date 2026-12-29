@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { fromSession, loadSession, type SessionState } from './session'
+import { fromSession, isFinishingSignIn, loadSession, type SessionState } from './session'
 
 /** Who is signed in. Follows sign-in and sign-out, including from another tab. */
 export function useSession(): SessionState {
@@ -13,6 +13,17 @@ export function useSession(): SessionState {
       if (active) setState(loaded)
     })
 
+    // Without a network, Supabase tries for about 30 seconds. That is too long to say nothing.
+    // It continues behind this message: if it succeeds, the site opens.
+    const timer = setTimeout(
+      () => {
+        if (!isFinishingSignIn) {
+          setState((current) => (current.status === 'loading' ? { status: 'unreachable' } : current))
+        }
+      },
+      navigator.onLine ? 8000 : 1000,
+    )
+
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       // loadSession already gives the first answer, with the reason if sign-in failed.
       if (event !== 'INITIAL_SESSION') setState(fromSession(session))
@@ -20,6 +31,7 @@ export function useSession(): SessionState {
 
     return () => {
       active = false
+      clearTimeout(timer)
       data.subscription.unsubscribe()
     }
   }, [])

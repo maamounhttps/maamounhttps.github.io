@@ -50,6 +50,7 @@ export type ReviewAction =
   | 'hide'
   | 'restore'
   | 'keep'
+  | 'reopen'
 
 export interface ReviewDetails {
   sender: string | null

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { linkTo, linkToAdd, parseRoute } from './router'
+import { linkTo, linkToAdd, linkToSearch, parseRoute } from './router'
+import { NO_FILTERS } from '../library/search'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 
@@ -20,6 +21,8 @@ describe('parseRoute', () => {
     [`#/resend/${ID}`, { page: 'resend', id: ID }],
     ['#/mine', { page: 'mine' }],
     ['#/review', { page: 'review' }],
+    ['#/admin', { page: 'admin' }],
+    ['#/search?subject=<b>&type=x&year=1&solution=2', { page: 'search', filters: NO_FILTERS }],
   ])('reads %s', (hash, route) => {
     expect(parseRoute(hash)).toEqual(route)
   })
@@ -52,4 +55,10 @@ it('linkTo builds links that parseRoute understands', () => {
 it('linkToAdd keeps the folder', () => {
   const folder = { subject: 'asd', type: 'td', year: '2026-2027' } as const
   expect(parseRoute(linkToAdd(folder))).toEqual({ page: 'add', ...folder })
+})
+
+it('linkToSearch keeps the filters, special characters included', () => {
+  const filters = { q: 'c++ & é #1?', subject: 'asd', type: 'td', year: '2026-2027', solution: true } as const
+  expect(parseRoute(linkToSearch(filters))).toEqual({ page: 'search', filters })
+  expect(linkToSearch(NO_FILTERS)).toBe('#/search')
 })

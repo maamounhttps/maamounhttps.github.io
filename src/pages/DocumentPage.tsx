@@ -13,7 +13,8 @@ import { downloadName, fileSize } from '../library/naming'
 import type { DocumentDetails } from '../library/types'
 
 // The PDF viewer is heavy, so it is downloaded only when someone opens a preview.
-const PdfPreview = lazy(() => import('../components/PdfPreview'))
+const loadPdfPreview = () => import('../components/PdfPreview')
+const PdfPreview = lazy(loadPdfPreview)
 
 export function DocumentPage({ id, isReviewer }: { id: string; isReviewer: boolean }) {
   const { t } = useI18n()
@@ -63,18 +64,25 @@ function Details({ doc, children }: { doc: DocumentDetails; children: ReactNode 
   const [preview, setPreview] = useState<Blob | null>(null)
   // Kept after the first use: preview then download costs one download, not two.
   const file = useRef<Blob | null>(null)
+  // The admin can delete the file of these documents to free space.
+  const isFinished = ['rejected', 'archived', 'hidden'].includes(doc.status)
   const size = fileSize(doc.file_size, language)
 
-  async function withFile(action: (blob: Blob) => void) {
+  async function withFile(action: (blob: Blob) => void | Promise<void>) {
     setFailed(false)
     setBusy(true)
     try {
       file.current ??= await fetchFile(doc.file_path)
-      action(file.current)
+      await action(file.current)
     } catch {
       setFailed(true)
     }
     setBusy(false)
+  }
+
+  async function openPreview(blob: Blob) {
+    await loadPdfPreview() // if this download fails, the message below is shown
+    setPreview(blob)
   }
 
   function save(blob: Blob) {
@@ -122,7 +130,7 @@ function Details({ doc, children }: { doc: DocumentDetails; children: ReactNode 
           type="button"
           className="button"
           disabled={busy || preview !== null}
-          onClick={() => void withFile(setPreview)}
+          onClick={() => void withFile(openPreview)}
         >
           {t('doc.preview', { size })}
         </button>
@@ -138,7 +146,9 @@ function Details({ doc, children }: { doc: DocumentDetails; children: ReactNode 
       <p role="status" className="muted">
         {busy && t('doc.fetching')}
       </p>
-      {failed && <StatusMessage kind="error" text={t('doc.fileError')} />}
+      {failed && (
+        <StatusMessage kind="error" text={isFinished ? t('doc.fileGone') : t('doc.fileError')} />
+      )}
 
       {preview && (
         <Suspense fallback={<p className="muted">{t('loading')}</p>}>

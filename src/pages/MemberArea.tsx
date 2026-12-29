@@ -1,16 +1,21 @@
-import { useEffect, useRef } from 'react'
+import { lazy, useEffect, useRef } from 'react'
 import { loadAccount, type Account } from '../account/api'
+import { LazyPage } from '../components/LazyPage'
 import { LoadView } from '../components/LoadView'
 import { parseRoute, useHash } from '../lib/router'
 import { useLoad } from '../lib/useLoad'
-import { AddDocument } from './AddDocument'
 import { DocumentPage } from './DocumentPage'
 import { Home } from './Home'
 import { Join } from './Join'
 import { MyDocuments } from './MyDocuments'
 import { NotFound } from './NotFound'
-import { Review } from './Review'
 import { SubjectPage } from './SubjectPage'
+
+// Downloaded only when they open, so that the home page starts faster on a slow phone.
+const AddDocument = lazy(() => import('./AddDocument'))
+const Admin = lazy(() => import('./Admin'))
+const Review = lazy(() => import('./Review'))
+const Search = lazy(() => import('./Search'))
 
 /** Everything after sign-in: the class code page, then the library. */
 export function MemberArea({ userId, email }: { userId: string; email: string }) {
@@ -37,17 +42,19 @@ function Library({ userId, role }: { userId: string; role: Account['role'] }) {
   const route = parseRoute(hash)
 
   // A new page starts at the top, and a screen reader or the Tab key starts there too.
-  const previousHash = useRef(hash)
+  // The part after "?" is ignored: the filters of a search are not a new page.
+  const path = hash.split('?')[0]
+  const previousPath = useRef(path)
   useEffect(() => {
-    if (previousHash.current === hash) return
-    previousHash.current = hash
+    if (previousPath.current === path) return
+    previousPath.current = path
     window.scrollTo(0, 0)
     document.querySelector('main')?.focus()
-  }, [hash])
+  }, [path])
 
   switch (route.page) {
     case 'home':
-      return <Home isReviewer={isReviewer} />
+      return <Home isReviewer={isReviewer} isAdmin={isAdmin} />
     case 'subject':
       return <SubjectPage {...route} />
     case 'document':
@@ -56,11 +63,33 @@ function Library({ userId, role }: { userId: string; role: Account['role'] }) {
     case 'replace':
     case 'resend':
       // The key gives an empty form when the student opens another "add" page.
-      return <AddDocument key={hash} userId={userId} isAdmin={isAdmin} route={route} />
+      return (
+        <LazyPage key={hash}>
+          <AddDocument userId={userId} isAdmin={isAdmin} route={route} />
+        </LazyPage>
+      )
     case 'mine':
       return <MyDocuments />
     case 'review':
-      return isReviewer ? <Review /> : <NotFound />
+      if (!isReviewer) return <NotFound />
+      return (
+        <LazyPage key="review">
+          <Review />
+        </LazyPage>
+      )
+    case 'admin':
+      if (!isAdmin) return <NotFound />
+      return (
+        <LazyPage key="admin">
+          <Admin />
+        </LazyPage>
+      )
+    case 'search':
+      return (
+        <LazyPage key="search">
+          <Search filters={route.filters} />
+        </LazyPage>
+      )
     case 'notFound':
       return <NotFound />
   }

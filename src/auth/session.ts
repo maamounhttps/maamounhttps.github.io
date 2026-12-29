@@ -13,6 +13,9 @@ export type SessionState =
 // Read once, when the page opens, before the Supabase client cleans the address.
 const callback: Callback = readCallback(window.location.href)
 
+/** True when Google just sent the person back: that step must never be interrupted. */
+export const isFinishingSignIn = callback !== 'none'
+
 /** Finishes a sign-in if we come back from Google, otherwise finds the saved session. */
 export async function loadSession(): Promise<SessionState> {
   const { error: callbackError } = await supabase.auth.initialize()

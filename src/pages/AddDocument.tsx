@@ -99,7 +99,7 @@ async function loadForm(request: string): Promise<FormData | null> {
   }
 }
 
-export function AddDocument(props: { userId: string; isAdmin: boolean; route: AddRoute }) {
+export default function AddDocument(props: { userId: string; isAdmin: boolean; route: AddRoute }) {
   const { t } = useI18n()
   const { route } = props
   const request = route.page === 'add' ? 'add' : `${route.page}/${route.id}`

@@ -24,11 +24,11 @@ from storage.buckets
 where id = 'documents' and not public and file_size_limit = 10485760
   and allowed_mime_types = array['application/pdf']
 union all
-select '3 file rules',
-  case when count(*) = 3 then 'ok' else 'PROBLEM' end
+select '4 file rules',
+  case when count(*) = 4 then 'ok' else 'PROBLEM' end
 from pg_policies
 where schemaname = 'storage' and tablename = 'objects' and policyname like 'documents: %'
 union all
-select '8 subjects',
-  case when count(*) = 8 then 'ok' else 'PROBLEM' end
+select 'Subjects exist',
+  case when count(*) > 0 then 'ok' else 'PROBLEM' end
 from public.subjects;

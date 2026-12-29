@@ -1,5 +1,6 @@
 import type { PostgrestSingleResponse } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import type { FoundDocument } from './search'
 import type { DocumentDetails, DocumentSummary, MyDocument, Subject } from './types'
 
 // These functions only ask. What each person may read is decided by the database rules.
@@ -41,6 +42,28 @@ export async function loadSubjectFolder(slug: string): Promise<SubjectFolder | n
     .order('title')
   if (error) throw error
   return { subject, documents: data }
+}
+
+/** Every published document, for the search. The database sends 1000 lines at a time. */
+export async function loadPublished(): Promise<FoundDocument[]> {
+  const pageSize = 1000
+  const all: FoundDocument[] = []
+  for (;;) {
+    const { data, error } = await supabase
+      .from('documents')
+      .select(
+        `id, type, number, title, academic_year, has_solution,
+         subject:subjects!inner(name, slug)`,
+      )
+      .eq('status', 'approved')
+      .order('academic_year', { ascending: false })
+      .order('title')
+      .order('id')
+      .range(all.length, all.length + pageSize - 1)
+    if (error) throw error
+    all.push(...(data as unknown as FoundDocument[]))
+    if (data.length < pageSize) return all
+  }
 }
 
 export async function loadDocument(id: string): Promise<DocumentDetails | null> {

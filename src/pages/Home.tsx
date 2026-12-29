@@ -1,3 +1,4 @@
+import { InstallHint } from '../components/InstallHint'
 import { LoadView } from '../components/LoadView'
 import { useI18n } from '../i18n/useI18n'
 import { linkTo } from '../lib/router'
@@ -5,7 +6,7 @@ import { useLoad } from '../lib/useLoad'
 import { loadSubjects } from '../library/api'
 import { loadReviewQueue } from '../library/review'
 
-export function Home({ isReviewer }: { isReviewer: boolean }) {
+export function Home({ isReviewer, isAdmin }: { isReviewer: boolean; isAdmin: boolean }) {
   const { t } = useI18n()
   const { result, reload } = useLoad(loadSubjects, '')
 
@@ -13,9 +14,11 @@ export function Home({ isReviewer }: { isReviewer: boolean }) {
     <section>
       <h1>{t('home.title')}</h1>
       <nav className="shortcuts">
+        <a href={linkTo('search')}>{t('search.title')}</a>
         <a href={linkTo('add')}>{t('home.add')}</a>
         <a href={linkTo('mine')}>{t('mine.title')}</a>
         {isReviewer && <ReviewLink />}
+        {isAdmin && <a href={linkTo('admin')}>{t('admin.title')}</a>}
       </nav>
       <LoadView result={result} reload={reload}>
         {(subjects) => {
@@ -47,6 +50,7 @@ export function Home({ isReviewer }: { isReviewer: boolean }) {
           ))
         }}
       </LoadView>
+      <InstallHint />
     </section>
   )
 }

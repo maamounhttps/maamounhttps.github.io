@@ -342,3 +342,144 @@ a {
   width: 1.5rem;
   height: 1.5rem;
 }
+
+/* Sending */
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  margin-block-end: var(--space-1);
+}
+
+.shortcuts a,
+.mine-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+fieldset.plain {
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  font-weight: 600;
+}
+
+.rules {
+  padding-inline-start: var(--space-3);
+}
+
+.guide {
+  margin-block-end: var(--space-2);
+}
+
+.guide summary {
+  min-height: var(--tap);
+  padding-block: var(--space-1);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.guide ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-1);
+}
+
+.guide svg {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  color: var(--muted);
+}
+
+.photos,
+.mine {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photos li,
+.mine li {
+  margin-block-end: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.photos h3 {
+  margin: 0 0 var(--space-1);
+  font-size: 1rem;
+}
+
+.photo {
+  position: relative;
+  width: fit-content;
+  margin-block-end: var(--space-1);
+  overflow: hidden;
+}
+
+.photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+}
+
+.photo-shade {
+  position: absolute;
+  outline: 2px solid var(--accent);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 60%);
+}
+
+.photo-actions,
+.mine-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+}
+
+.crop-side {
+  display: block;
+}
+
+.crop-side input {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  accent-color: var(--accent);
+}
+
+.status-label {
+  margin-block-end: var(--space-1);
+  font-weight: 600;
+}
+
+.status-label span {
+  display: inline-block;
+  min-width: 1.5rem;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+  text-align: center;
+}

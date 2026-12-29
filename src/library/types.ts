@@ -13,6 +13,16 @@ export interface Subject {
   hidden: boolean
 }
 
+export const STATUSES = [
+  'pending',
+  'needs_changes',
+  'approved',
+  'rejected',
+  'archived',
+  'hidden',
+] as const
+export type Status = (typeof STATUSES)[number]
+
 /** What a list needs. */
 export interface DocumentSummary {
   id: string
@@ -25,13 +35,27 @@ export interface DocumentSummary {
 
 export interface DocumentDetails extends DocumentSummary {
   sharing_basis: SharingBasis
+  status: Status
   version: number
   file_path: string
   file_size: number
   page_count: number | null
   submitted_at: string
-  subject: Pick<Subject, 'name' | 'slug' | 'file_code'>
+  uploaded_by: string | null
+  subject: Pick<Subject, 'id' | 'name' | 'slug' | 'file_code'>
   contributor: { display_name: string } | null
+}
+
+/** A document that I sent, with the reviewer's reason. */
+export interface MyDocument extends DocumentSummary {
+  subject_id: string
+  subject_name: string
+  sharing_basis: SharingBasis
+  status: Status
+  version: number
+  file_path: string
+  review_reason: string | null
+  submitted_at: string
 }
 
 export function isDocType(value: string): value is DocType {

@@ -12,7 +12,10 @@ export type Route =
   | { page: 'home' }
   | { page: 'subject'; slug: string; type?: DocType; year?: string }
   | { page: 'document'; id: string }
-  | { page: 'add' }
+  | { page: 'add'; subject?: string; type?: DocType; year?: string }
+  | { page: 'replace'; id: string }
+  | { page: 'resend'; id: string }
+  | { page: 'mine' }
   | { page: 'notFound' }
 
 const SLUG = /^[a-z0-9-]+$/
@@ -20,11 +23,18 @@ const YEAR = /^\d{4}-\d{4}$/
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 
 export function parseRoute(hash: string): Route {
-  const path = hash.replace(/^#/, '').split('?')[0] ?? ''
+  const [path = '', query = ''] = hash.replace(/^#/, '').split('?')
   const [first, second, type, year, extra] = path.split('/').filter((segment) => segment !== '')
 
   if (first === undefined) return { page: 'home' }
-  if (first === 'add' && second === undefined) return { page: 'add' }
+  if (second === undefined) {
+    if (first === 'add') return parseAdd(new URLSearchParams(query))
+    if (first === 'mine') return { page: 'mine' }
+  }
+  if (second !== undefined && UUID.test(second) && type === undefined) {
+    if (first === 'replace') return { page: 'replace', id: second }
+    if (first === 'resend') return { page: 'resend', id: second }
+  }
   if (first === 'd' && second !== undefined && UUID.test(second) && type === undefined) {
     return { page: 'document', id: second }
   }
@@ -36,6 +46,23 @@ export function parseRoute(hash: string): Route {
     }
   }
   return { page: 'notFound' }
+}
+
+/** The folder where the student clicked "Add a document". Anything strange is ignored. */
+function parseAdd(query: URLSearchParams): Route {
+  const subject = query.get('subject') ?? ''
+  const type = query.get('type') ?? ''
+  const year = query.get('year') ?? ''
+  return {
+    page: 'add',
+    ...(SLUG.test(subject) && { subject }),
+    ...(isDocType(type) && { type }),
+    ...(YEAR.test(year) && { year }),
+  }
+}
+
+export function linkToAdd(folder: { subject: string; type: DocType; year?: string }): string {
+  return `#/add?${new URLSearchParams({ ...folder }).toString()}`
 }
 
 /** Builds a link, for example linkTo('s', 'asd', 'td') gives "#/s/asd/td". */

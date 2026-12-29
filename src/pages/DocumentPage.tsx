@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { Breadcrumb } from '../components/Breadcrumb'
 import { LoadView } from '../components/LoadView'
+import { StatusLabel } from '../components/StatusLabel'
 import { StatusMessage } from '../components/StatusMessage'
 import { useI18n } from '../i18n/useI18n'
 import { linkTo } from '../lib/router'
@@ -92,6 +93,7 @@ function Details({ doc }: { doc: DocumentDetails }) {
         ]}
       />
       <h1>{doc.title}</h1>
+      {doc.status !== 'approved' && <StatusLabel status={doc.status} />}
 
       <div className="actions">
         <button
@@ -130,6 +132,11 @@ function Details({ doc }: { doc: DocumentDetails }) {
           </div>
         ))}
       </dl>
+      {doc.status === 'approved' && (
+        <p>
+          <a href={linkTo('replace', doc.id)}>{t('doc.better')}</a>
+        </p>
+      )}
     </article>
   )
 }

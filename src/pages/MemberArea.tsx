@@ -7,6 +7,7 @@ import { AddDocument } from './AddDocument'
 import { DocumentPage } from './DocumentPage'
 import { Home } from './Home'
 import { Join } from './Join'
+import { MyDocuments } from './MyDocuments'
 import { NotFound } from './NotFound'
 import { SubjectPage } from './SubjectPage'
 
@@ -42,14 +43,18 @@ function Library({ userId, isAdmin }: { userId: string; isAdmin: boolean }) {
 
   switch (route.page) {
     case 'home':
-      return <Home isAdmin={isAdmin} />
+      return <Home />
     case 'subject':
-      return <SubjectPage {...route} isAdmin={isAdmin} />
+      return <SubjectPage {...route} />
     case 'document':
       return <DocumentPage id={route.id} />
     case 'add':
-      // Hiding the page is only for comfort: the database checks the role itself.
-      return isAdmin ? <AddDocument userId={userId} /> : <NotFound />
+    case 'replace':
+    case 'resend':
+      // The key gives an empty form when the student opens another "add" page.
+      return <AddDocument key={hash} userId={userId} isAdmin={isAdmin} route={route} />
+    case 'mine':
+      return <MyDocuments />
     case 'notFound':
       return <NotFound />
   }

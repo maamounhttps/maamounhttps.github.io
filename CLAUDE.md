@@ -2,7 +2,7 @@
 
 Reviewed library of course documents for one class. The full specification is in `PROMPT_CLAUDE_CODE.md`: read it before starting a phase. Independent student project: never present it as an official university site, never use the university's logo.
 
-**Current phase: 1 (read).** Phase 0 is finished. One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
+**Current phase: 2 (send).** Phases 0 and 1 are finished. One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
 
 ## Commands (Windows, PowerShell)
 
@@ -25,7 +25,8 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - `src/auth/`: Google sign-in and session
 - `src/i18n/`: texts. `fr.ts` is the reference, `en.ts` must have the same keys
 - `src/account/`: who I am, class code
-- `src/library/`: subjects, documents, files, PDF reading
+- `src/library/`: subjects, documents, files, PDF reading. `send.ts` sends a file, then creates the document
+- `src/photos/`: turn, crop and shrink photos, warnings, and our own small PDF builder
 - `src/pages/`, `src/components/`, `src/styles/`
 - `supabase/migrations/`: every database change, as SQL files. Never edit a file that was already run: add a new one
 - `supabase/manual/`: read-only check and example commands for the SQL Editor
@@ -37,6 +38,8 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - Push website code only after the real project has the migrations it needs.
 - New tables and functions are closed by default: every access is an explicit `grant` plus a policy.
 - `memberships` replaces `is_member`. Roles are changed only from the SQL Editor (`private.make_admin`).
+- Limits per person: 10 pending documents, 20 files a day, 5 files without a document. Error codes: `DF001` too many pending, `DF002` already published.
+- Storage checks only the declared type: a fake PDF can be sent. Reviewers are the real protection.
 - Helper functions used by policies live in the schema `private`, which the API does not expose.
 
 ## Conventions

@@ -4,18 +4,17 @@ import { linkTo } from '../lib/router'
 import { useLoad } from '../lib/useLoad'
 import { loadSubjects } from '../library/api'
 
-export function Home({ isAdmin }: { isAdmin: boolean }) {
+export function Home() {
   const { t } = useI18n()
   const { result, reload } = useLoad(loadSubjects, '')
 
   return (
     <section>
       <h1>{t('home.title')}</h1>
-      {isAdmin && (
-        <p>
-          <a href={linkTo('add')}>{t('home.add')}</a>
-        </p>
-      )}
+      <nav className="shortcuts">
+        <a href={linkTo('add')}>{t('home.add')}</a>
+        <a href={linkTo('mine')}>{t('mine.title')}</a>
+      </nav>
       <LoadView result={result} reload={reload}>
         {(subjects) => {
           if (subjects.length === 0) {

@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import { checkEnv } from '../env'
 
-const env = checkEnv(import.meta.env)
+/** The address and the public key of our Supabase project. */
+export const env = checkEnv(import.meta.env)
 
 /** The only Supabase client of the site. Every file must import this one. */
 export const supabase = createClient(env.supabaseUrl, env.supabaseKey, {

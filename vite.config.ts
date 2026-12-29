@@ -13,7 +13,8 @@ function contentSecurityPolicy(supabaseUrl: string): string {
   return [
     "default-src 'self'",
     `connect-src 'self' ${supabaseUrl}`,
-    "img-src 'self' data:",
+    // "blob:" is for the photos that the student is preparing.
+    "img-src 'self' data: blob:",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { linkTo, parseRoute } from './router'
+import { linkTo, linkToAdd, parseRoute } from './router'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 
@@ -14,6 +14,11 @@ describe('parseRoute', () => {
     ['#/s/asd/td/2026-2027', { page: 'subject', slug: 'asd', type: 'td', year: '2026-2027' }],
     [`#/d/${ID}`, { page: 'document', id: ID }],
     ['#/add', { page: 'add' }],
+    ['#/add?subject=asd&type=td', { page: 'add', subject: 'asd', type: 'td' }],
+    ['#/add?subject=<b>&type=x&year=1', { page: 'add' }],
+    [`#/replace/${ID}`, { page: 'replace', id: ID }],
+    [`#/resend/${ID}`, { page: 'resend', id: ID }],
+    ['#/mine', { page: 'mine' }],
   ])('reads %s', (hash, route) => {
     expect(parseRoute(hash)).toEqual(route)
   })
@@ -29,6 +34,9 @@ describe('parseRoute', () => {
     '#/d/123',
     `#/d/${ID}/more`,
     '#/add/more',
+    '#/replace/1',
+    '#/resend',
+    '#/mine/more',
   ])('reads %j as not found', (hash) => {
     expect(parseRoute(hash)).toEqual({ page: 'notFound' })
   })
@@ -37,4 +45,9 @@ describe('parseRoute', () => {
 it('linkTo builds links that parseRoute understands', () => {
   expect(linkTo()).toBe('#/')
   expect(parseRoute(linkTo('s', 'asd', 'td'))).toEqual({ page: 'subject', slug: 'asd', type: 'td' })
+})
+
+it('linkToAdd keeps the folder', () => {
+  const folder = { subject: 'asd', type: 'td', year: '2026-2027' } as const
+  expect(parseRoute(linkToAdd(folder))).toEqual({ page: 'add', ...folder })
 })

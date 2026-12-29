@@ -192,8 +192,6 @@ async function main() {
   const big = new Blob([new Uint8Array(10 * 1024 * 1024 + 1)], { type: 'application/pdf' })
   const tooBig = await upload(admin.client, newPath(admin), big)
   check('a file over 10 MB is refused', Boolean(tooBig.error))
-  const studentFile = await upload(student.client, newPath(student), pdf('student'))
-  check('a student cannot send files yet (Phase 1)', Boolean(studentFile.error))
   const badName = await upload(admin.client, `${admin.id}/original-name-${run}.pdf`, pdf('name'))
   check('a file cannot keep its original name', Boolean(badName.error))
   const html = new Blob(['<html>not a pdf</html>'], { type: 'application/pdf' })
@@ -201,6 +199,8 @@ async function main() {
   console.log(
     `INFO  a fake PDF (text declared as PDF) is ${fake.error ? 'refused' : 'ACCEPTED'} by Storage`,
   )
+
+  await sendingTests(subjectId, published)
 
   // Wrong class codes: 6 at the same moment, to check that speed does not help.
   const guesses = await Promise.all(
@@ -214,6 +214,112 @@ async function main() {
     words.filter((word) => word === 'wrong_code').length === 5 && words.includes('too_many_attempts'),
     words,
   )
+}
+
+/** Phase 2: what a member can send. */
+async function sendingTests(subjectId, publishedPath) {
+  const { admin, student, other, outsider } = people
+  const details = (path, text) => ({
+    subject_id: subjectId,
+    type: 'td',
+    number: 2,
+    title: `TEST send ${run}`,
+    academic_year: '2026-2027',
+    has_solution: false,
+    sharing_basis: 'own_work',
+    file_path: path,
+    file_hash: hashOf(text),
+    page_count: 1,
+  })
+  const submit = async (person, path, text, extra = {}) => {
+    const answer = await person.client.rpc('submit_document', {
+      ...details(path, text),
+      replaces_id: null,
+      ...extra,
+    })
+    if (answer.data) documents.push(answer.data)
+    return answer
+  }
+  const readable = async (person, path) =>
+    !(await files(person.client).createSignedUrl(path, 60)).error
+
+  const path = newPath(student)
+  const sent = await upload(student.client, path, pdf('send'))
+  check('a member can send a file', !sent.error, sent.error?.message)
+  const elsewhere = await upload(student.client, newPath(other), pdf('elsewhere'))
+  check("a member cannot write in another person's folder", Boolean(elsewhere.error))
+  const outside = await upload(outsider.client, newPath(outsider), pdf('outside'))
+  check('a non-member cannot send a file', Boolean(outside.error))
+
+  const cheat = await submit(student, path, 'send', { status: 'approved' })
+  check('a student cannot choose the status', Boolean(cheat.error))
+  const stolen = await submit(other, path, 'send')
+  check("a student cannot submit another person's file", stolen.error?.code === '42501', stolen)
+  const result = await submit(student, path, 'send')
+  check('a student can submit', !result.error, result.error)
+  const row = must(
+    await owner.from('documents').select('status, uploaded_by').eq('id', result.data),
+    'read submitted document',
+  )[0]
+  check('it is pending, in their name', row.status === 'pending' && row.uploaded_by === student.id)
+  check('the sender can open it', await readable(student, path))
+  check('the admin can open it', await readable(admin, path))
+  check('another student cannot open it', !(await readable(other, path)))
+
+  const change = await student.client
+    .from('documents')
+    .update({ status: 'approved' })
+    .eq('id', result.data)
+  check('test 1: a student cannot approve their document', change.error?.code === '42501', change)
+  await files(student.client).remove([path])
+  await files(student.client).upload(path, pdf('SWAPPED'), {
+    contentType: 'application/pdf',
+    upsert: true,
+  })
+  const signed = await files(student.client).createSignedUploadUrl(path, { upsert: true })
+  check('a student cannot get a link to replace the file', Boolean(signed.error))
+  const link = await files(student.client).createSignedUrl(path, 60)
+  const content = link.data ? await (await fetch(link.data.signedUrl)).text() : ''
+  check('a submitted file cannot be deleted or replaced', content.includes(`TEST ${run} send`))
+
+  const copy = newPath(student)
+  await upload(student.client, copy, pdf('published'))
+  const duplicate = await submit(student, copy, 'published')
+  check('an already published file is refused', duplicate.error?.code === 'DF002', duplicate)
+  check('the published file is still there', await readable(student, publishedPath))
+
+  const theft = await other.client.rpc('withdraw_document', { document_id: result.data })
+  check("a student cannot withdraw another person's document", theft.error?.code === '42501', theft)
+  const early = await student.client.rpc('resubmit_document', {
+    ...details(copy, 'copy'),
+    document_id: result.data,
+  })
+  check('a pending document cannot be sent again', early.error?.code === '42501', early)
+  must(
+    await owner
+      .from('documents')
+      .update({ status: 'needs_changes', review_reason: 'TEST reason' })
+      .eq('id', result.data),
+    'ask for changes',
+  )
+  const mine = must(await student.client.rpc('my_documents'), 'my documents')
+  check('the sender reads the reason', mine.some((doc) => doc.review_reason === 'TEST reason'))
+  const again = await student.client.rpc('resubmit_document', {
+    ...details(copy, 'copy'),
+    document_id: result.data,
+  })
+  check('after "changes requested", a new file can be sent', !again.error, again.error)
+  const withdrawn = await student.client.rpc('withdraw_document', { document_id: result.data })
+  check('a student can withdraw a pending document', !withdrawn.error, withdrawn.error)
+  const removed = await files(student.client).remove([copy, path])
+  check('the files of a withdrawn document can be deleted', removed.data?.length === 2, removed)
+
+  const results = []
+  for (let i = 0; i < 6; i++) {
+    const loose = await upload(student.client, newPath(student), pdf(`loose ${i}`))
+    results.push(loose.error ? 'refused' : 'ok')
+  }
+  check('at most 5 files without a document', results.join() === 'ok,ok,ok,ok,ok,refused', results)
 }
 
 async function cleanUp() {

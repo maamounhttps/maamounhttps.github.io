@@ -1,7 +1,7 @@
 import { Breadcrumb } from '../components/Breadcrumb'
 import { LoadView } from '../components/LoadView'
 import { useI18n } from '../i18n/useI18n'
-import { linkTo } from '../lib/router'
+import { linkTo, linkToAdd } from '../lib/router'
 import { useLoad } from '../lib/useLoad'
 import { loadSubjectFolder } from '../library/api'
 import { yearsOf } from '../library/naming'
@@ -12,14 +12,13 @@ interface Props {
   slug: string
   type?: DocType
   year?: string
-  isAdmin: boolean
 }
 
 /**
  * Three levels of folders: types, then years, then documents.
  * One page for the three, so the documents are loaded once and opening a folder is instant.
  */
-export function SubjectPage({ slug, type, year, isAdmin }: Props) {
+export function SubjectPage({ slug, type, year }: Props) {
   const { t } = useI18n()
   const { result, reload } = useLoad(loadSubjectFolder, slug)
 
@@ -60,7 +59,10 @@ export function SubjectPage({ slug, type, year, isAdmin }: Props) {
               <Breadcrumb links={[subjectLink]} />
               <h1>{t(`type.${type}`)}</h1>
               {ofType.length === 0 ? (
-                <EmptyFolder what={`${subject.name}, ${t(`type.${type}`)}`} isAdmin={isAdmin} />
+                <EmptyFolder
+                  what={`${subject.name}, ${t(`type.${type}`)}`}
+                  addLink={linkToAdd({ subject: slug, type })}
+                />
               ) : (
                 <ul className="folders">
                   {yearsOf(ofType).map((docYear) => {
@@ -91,7 +93,7 @@ export function SubjectPage({ slug, type, year, isAdmin }: Props) {
             {ofYear.length === 0 ? (
               <EmptyFolder
                 what={`${subject.name}, ${t(`type.${type}`)}, ${year}`}
-                isAdmin={isAdmin}
+                addLink={linkToAdd({ subject: slug, type, year })}
               />
             ) : (
               <ul className="folders">
@@ -115,14 +117,13 @@ export function SubjectPage({ slug, type, year, isAdmin }: Props) {
   )
 }
 
-function EmptyFolder({ what, isAdmin }: { what: string; isAdmin: boolean }) {
+function EmptyFolder({ what, addLink }: { what: string; addLink: string }) {
   const { t } = useI18n()
   return (
     <div className="empty">
       <h2>{t('folder.emptyTitle')}</h2>
       <p>{t('folder.emptyText', { what })}</p>
-      {/* Phase 2 will offer this to every member. */}
-      {isAdmin && <a href={linkTo('add')}>{t('home.add')}</a>}
+      <a href={addLink}>{t('home.add')}</a>
     </div>
   )
 }

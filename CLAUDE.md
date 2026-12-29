@@ -2,7 +2,7 @@
 
 Reviewed library of course documents for one class. The full specification is in `PROMPT_CLAUDE_CODE.md`: read it before starting a phase. Independent student project: never present it as an official university site, never use the university's logo.
 
-**All phases (0 to 4) are finished and online.** For new work: One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
+**Current phase: 5 (wanted board).** Phases 0 to 4 are finished. One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
 
 ## Commands (Windows, PowerShell)
 
@@ -44,6 +44,7 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - Storage checks only the declared type: a fake PDF can be sent. Reviewers are the real protection.
 - Decisions and reports share one lock (`daftari review`). Approving archives every other online version of the same document (`private.all_versions`).
 - Files are deleted only through Storage, never with SQL. The admin can delete the file of a rejected, archived or removed document (`private.is_finished`), and restore it while the file exists. `DF006`: another version is online.
+- Wanted board: "found" is worked out each time (`private.request_answer`), never stored, except for a request without a number. Members never see who asks. `DF007` already online, `DF008` 5 open requests.
 - Helper functions used by policies live in the schema `private`, which the API does not expose.
 
 ## Conventions
@@ -57,7 +58,7 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - Routes live after `#`. Never name a route parameter `code`, `error`, `error_code`, `error_description` or `access_token`.
 - No invented documents, users or statistics. Test data is clearly labelled.
 - Do not commit or push unless the owner asks.
-- `Search`, `Admin`, `Review` and `AddDocument` are downloaded only when they open, inside `LazyPage`.
+- `Search`, `Wanted`, `Admin`, `Review` and `AddDocument` are downloaded only when they open, inside `LazyPage`.
 
 ## Security rules
 

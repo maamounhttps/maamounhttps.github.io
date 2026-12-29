@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { linkTo, linkToAdd, linkToSearch, parseRoute } from './router'
+import { linkTo, linkToAdd, linkToSearch, linkToWanted, parseRoute } from './router'
 import { NO_FILTERS } from '../library/search'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -22,6 +22,9 @@ describe('parseRoute', () => {
     ['#/mine', { page: 'mine' }],
     ['#/review', { page: 'review' }],
     ['#/admin', { page: 'admin' }],
+    ['#/wanted', { page: 'wanted', prefill: {} }],
+    ['#/wanted?number=0&type=x', { page: 'wanted', prefill: {} }],
+    ['#/add?number=100', { page: 'add' }],
     ['#/search?subject=<b>&type=x&year=1&solution=2', { page: 'search', filters: NO_FILTERS }],
   ])('reads %s', (hash, route) => {
     expect(parseRoute(hash)).toEqual(route)
@@ -61,4 +64,10 @@ it('linkToSearch keeps the filters, special characters included', () => {
   const filters = { q: 'c++ & é #1?', subject: 'asd', type: 'td', year: '2026-2027', solution: true } as const
   expect(parseRoute(linkToSearch(filters))).toEqual({ page: 'search', filters })
   expect(linkToSearch(NO_FILTERS)).toBe('#/search')
+})
+
+it('a request and "I have it" keep every detail', () => {
+  const prefill = { subject: 'asd', type: 'td', number: '3', year: '2026-2027' } as const
+  expect(parseRoute(linkToWanted(prefill))).toEqual({ page: 'wanted', prefill })
+  expect(parseRoute(linkToAdd(prefill))).toEqual({ page: 'add', ...prefill })
 })

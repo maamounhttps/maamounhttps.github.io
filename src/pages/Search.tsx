@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Breadcrumb } from '../components/Breadcrumb'
 import { LoadView } from '../components/LoadView'
 import { useI18n } from '../i18n/useI18n'
-import { linkTo, linkToSearch, parseRoute } from '../lib/router'
+import { linkTo, linkToSearch, linkToWanted, parseRoute } from '../lib/router'
 import { useLoad } from '../lib/useLoad'
 import { loadPublished } from '../library/api'
 import { yearsOf } from '../library/naming'
@@ -145,6 +145,17 @@ function Results({ documents, filters, change }: ResultsProps) {
           <button type="button" className="button" onClick={() => change(NO_FILTERS)}>
             {t('search.clear')}
           </button>
+          <p>
+            <a
+              href={linkToWanted({
+                ...(filters.subject && { subject: filters.subject }),
+                ...(filters.type && { type: filters.type }),
+                ...(filters.year && { year: filters.year }),
+              })}
+            >
+              {t('wanted.ask')}
+            </a>
+          </p>
         </div>
       ) : (
         <ul className="folders">

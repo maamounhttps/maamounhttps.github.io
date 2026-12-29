@@ -1,7 +1,7 @@
 import { Breadcrumb } from '../components/Breadcrumb'
 import { LoadView } from '../components/LoadView'
 import { useI18n } from '../i18n/useI18n'
-import { linkTo, linkToAdd } from '../lib/router'
+import { linkTo, linkToAdd, linkToWanted, type Prefill } from '../lib/router'
 import { useLoad } from '../lib/useLoad'
 import { loadSubjectFolder } from '../library/api'
 import { yearsOf } from '../library/naming'
@@ -61,7 +61,7 @@ export function SubjectPage({ slug, type, year }: Props) {
               {ofType.length === 0 ? (
                 <EmptyFolder
                   what={`${subject.name}, ${t(`type.${type}`)}`}
-                  addLink={linkToAdd({ subject: slug, type })}
+                  folder={{ subject: slug, type }}
                 />
               ) : (
                 <ul className="folders">
@@ -93,7 +93,7 @@ export function SubjectPage({ slug, type, year }: Props) {
             {ofYear.length === 0 ? (
               <EmptyFolder
                 what={`${subject.name}, ${t(`type.${type}`)}, ${year}`}
-                addLink={linkToAdd({ subject: slug, type, year })}
+                folder={{ subject: slug, type, year }}
               />
             ) : (
               <ul className="folders">
@@ -117,13 +117,18 @@ export function SubjectPage({ slug, type, year }: Props) {
   )
 }
 
-function EmptyFolder({ what, addLink }: { what: string; addLink: string }) {
+function EmptyFolder({ what, folder }: { what: string; folder: Prefill }) {
   const { t } = useI18n()
   return (
     <div className="empty">
       <h2>{t('folder.emptyTitle')}</h2>
       <p>{t('folder.emptyText', { what })}</p>
-      <a href={addLink}>{t('home.add')}</a>
+      <p>
+        <a href={linkToAdd(folder)}>{t('home.add')}</a>
+      </p>
+      <p>
+        <a href={linkToWanted(folder)}>{t('wanted.ask')}</a>
+      </p>
     </div>
   )
 }

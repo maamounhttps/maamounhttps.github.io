@@ -2,6 +2,14 @@ import { useSyncExternalStore } from 'react'
 import type { SearchFilters } from '../library/search'
 import { isDocType, type DocType } from '../library/types'
 
+/** What a form already knows when it opens. */
+export interface Prefill {
+  subject?: string
+  type?: DocType
+  number?: string
+  year?: string
+}
+
 /**
  * Pages live after the "#", for example https://site/#/s/asd/td.
  * The browser never sends that part to the server, so refreshing always loads index.html.
@@ -13,7 +21,8 @@ export type Route =
   | { page: 'home' }
   | { page: 'subject'; slug: string; type?: DocType; year?: string }
   | { page: 'document'; id: string }
-  | { page: 'add'; subject?: string; type?: DocType; year?: string }
+  | ({ page: 'add' } & Prefill)
+  | { page: 'wanted'; prefill: Prefill }
   | { page: 'replace'; id: string }
   | { page: 'resend'; id: string }
   | { page: 'mine' }
@@ -23,6 +32,7 @@ export type Route =
   | { page: 'notFound' }
 
 const SLUG = /^[a-z0-9-]+$/
+const NUMBER = /^[1-9]\d?$/
 const YEAR = /^\d{4}-\d{4}$/
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 
@@ -32,7 +42,8 @@ export function parseRoute(hash: string): Route {
 
   if (first === undefined) return { page: 'home' }
   if (second === undefined) {
-    if (first === 'add') return parseAdd(new URLSearchParams(query))
+    if (first === 'add') return { page: 'add', ...parsePrefill(query) }
+    if (first === 'wanted') return { page: 'wanted', prefill: parsePrefill(query) }
     if (first === 'mine') return { page: 'mine' }
     if (first === 'review') return { page: 'review' }
     if (first === 'admin') return { page: 'admin' }
@@ -55,21 +66,27 @@ export function parseRoute(hash: string): Route {
   return { page: 'notFound' }
 }
 
-/** The folder where the student clicked "Add a document". Anything strange is ignored. */
-function parseAdd(query: URLSearchParams): Route {
+/** Anything strange is ignored. */
+function parsePrefill(text: string): Prefill {
+  const query = new URLSearchParams(text)
   const subject = query.get('subject') ?? ''
   const type = query.get('type') ?? ''
+  const number = query.get('number') ?? ''
   const year = query.get('year') ?? ''
   return {
-    page: 'add',
     ...(SLUG.test(subject) && { subject }),
     ...(isDocType(type) && { type }),
+    ...(NUMBER.test(number) && { number }),
     ...(YEAR.test(year) && { year }),
   }
 }
 
-export function linkToAdd(folder: { subject: string; type: DocType; year?: string }): string {
-  return `#/add?${new URLSearchParams({ ...folder }).toString()}`
+export function linkToAdd(prefill: Prefill): string {
+  return `#/add?${new URLSearchParams({ ...prefill }).toString()}`
+}
+
+export function linkToWanted(prefill: Prefill): string {
+  return `#/wanted?${new URLSearchParams({ ...prefill }).toString()}`
 }
 
 function parseSearch(query: URLSearchParams): Route {

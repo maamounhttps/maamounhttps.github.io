@@ -19,6 +19,8 @@ export const TABLES = [
   { name: 'documents', order: 'id' },
   { name: 'reports', order: 'id' },
   { name: 'review_log', order: 'id' },
+  { name: 'requests', order: 'id' },
+  { name: 'request_votes', order: 'request_id', then: 'user_id' },
 ]
 
 export function fail(message) {
@@ -72,11 +74,16 @@ export function must({ data, error }, step) {
 }
 
 /** Reads a whole table, 1000 lines at a time. */
-export async function readTable(client, { name, order }) {
+export async function readTable(client, { name, order, then = order }) {
   const rows = []
   for (;;) {
     const part = must(
-      await client.from(name).select('*').order(order).range(rows.length, rows.length + 999),
+      await client
+        .from(name)
+        .select('*')
+        .order(order)
+        .order(then)
+        .range(rows.length, rows.length + 999),
       name,
     )
     rows.push(...part)

@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/useI18n'
 import { linkTo } from '../lib/router'
 import { useLoad } from '../lib/useLoad'
 import { loadSubjects } from '../library/api'
+import { countOpenRequests } from '../library/requests'
 import { loadReviewQueue } from '../library/review'
 
 export function Home({ isReviewer, isAdmin }: { isReviewer: boolean; isAdmin: boolean }) {
@@ -17,6 +18,7 @@ export function Home({ isReviewer, isAdmin }: { isReviewer: boolean; isAdmin: bo
         <a href={linkTo('search')}>{t('search.title')}</a>
         <a href={linkTo('add')}>{t('home.add')}</a>
         <a href={linkTo('mine')}>{t('mine.title')}</a>
+        <WantedLink />
         {isReviewer && <ReviewLink />}
         {isAdmin && <a href={linkTo('admin')}>{t('admin.title')}</a>}
       </nav>
@@ -65,6 +67,17 @@ function ReviewLink() {
     <a href={linkTo('review')}>
       {t('review.title')}
       {waiting !== null && ` (${waiting})`}
+    </a>
+  )
+}
+
+function WantedLink() {
+  const { t } = useI18n()
+  const { result } = useLoad(countOpenRequests, '')
+  return (
+    <a href={linkTo('wanted')}>
+      {t('wanted.title')}
+      {result.status === 'ready' && ` (${result.data})`}
     </a>
   )
 }

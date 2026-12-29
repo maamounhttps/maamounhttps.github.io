@@ -16,6 +16,7 @@ const AddDocument = lazy(() => import('./AddDocument'))
 const Admin = lazy(() => import('./Admin'))
 const Review = lazy(() => import('./Review'))
 const Search = lazy(() => import('./Search'))
+const Wanted = lazy(() => import('./Wanted'))
 
 /** Everything after sign-in: the class code page, then the library. */
 export function MemberArea({ userId, email }: { userId: string; email: string }) {
@@ -82,6 +83,12 @@ function Library({ userId, role }: { userId: string; role: Account['role'] }) {
       return (
         <LazyPage key="admin">
           <Admin />
+        </LazyPage>
+      )
+    case 'wanted':
+      return (
+        <LazyPage key={hash}>
+          <Wanted prefill={route.prefill} isReviewer={isReviewer} />
         </LazyPage>
       )
     case 'search':

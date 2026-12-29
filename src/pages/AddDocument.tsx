@@ -121,6 +121,7 @@ export default function AddDocument(props: { userId: string; isAdmin: boolean; r
           if (route.page === 'add') {
             start.subjectId = data.subjects.find((s) => s.slug === route.subject)?.id ?? ''
             start.type = route.type ?? ''
+            start.number = route.number ?? ''
             start.year = route.year ?? start.year
           }
           return (

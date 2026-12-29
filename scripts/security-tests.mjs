@@ -29,6 +29,8 @@ const paths = []
 const documents = []
 let classId = null
 let failures = 0
+/** Used only by the tests, so that their requests are easy to find and delete. */
+const REQUEST_YEAR = '2098-2099'
 
 function check(name, passed, details) {
   if (!passed) failures++
@@ -208,6 +210,7 @@ async function main() {
   await reviewTests(subjectId)
   await sendingTests(subjectId, published)
   await adminTests(subjectId, published)
+  await requestTests(subjectId)
 
   // Wrong class codes: 6 at the same moment, to check that speed does not help.
   const guesses = await Promise.all(
@@ -505,9 +508,105 @@ async function sendingTests(subjectId, publishedPath) {
   check('at most 5 files without a document', results.join() === 'ok,ok,ok,ok,ok,refused', results)
 }
 
+/** Phase 5: the wanted board. */
+async function requestTests(subjectId) {
+  const { admin, student, other, moderator, outsider } = people
+  const ask = (client, number, note = null) =>
+    client.rpc('ask_for_document', {
+      subject_id: subjectId,
+      type: 'td',
+      number,
+      academic_year: REQUEST_YEAR,
+      note,
+    })
+  const want = (client, id, wanted = true) =>
+    client.rpc('want_document', { request_id: id, wanted })
+  const board = async (person) =>
+    must(await person.client.rpc('list_requests'), 'board').filter(
+      (request) => request.academic_year === REQUEST_YEAR,
+    )
+
+  const outside = await Promise.all(
+    [outsider.client, visitor].flatMap((client) => [ask(client, 1), client.rpc('list_requests')]),
+  )
+  check('only members can ask or read requests', outside.every((a) => a.error), outside)
+  // Two people ask for the same document at the same moment.
+  const same = await Promise.all([ask(student.client, 1), ask(other.client, 1)])
+  const [request] = await board(student)
+  check(
+    'the same request twice becomes one, with two people',
+    same.every((a) => !a.error) && (await board(student)).length === 1 && request.people === 2,
+    same,
+  )
+  await Promise.all([want(other.client, request.id), want(other.client, request.id)])
+  check('voting twice counts once', (await board(other))[0].people === 2)
+  const seenByOther = JSON.stringify(await board(other))
+  check(
+    'members cannot see who asks',
+    !seenByOther.includes('Test student') && !seenByOther.includes(student.id),
+    seenByOther,
+  )
+  check('reviewers can', (await board(moderator))[0].asked_by !== null)
+  const tables = await Promise.all(
+    ['requests', 'request_votes'].map((name) => admin.client.from(name).select('*')),
+  )
+  check('the tables are closed', tables.every((a) => a.error?.code === '42501'), tables)
+  const reason = `TEST ${run}`
+  const byStudent = await other.client.rpc('close_request', { request_id: request.id, reason })
+  check('a student cannot close a request', byStudent.error?.code === '42501', byStudent)
+  const byOutsider = await want(outsider.client, request.id)
+  check('a non-member cannot vote', Boolean(byOutsider.error), byOutsider)
+
+  // At most 5 open requests, even all at once.
+  const mine = (await board(moderator)).filter((r) => r.asked_by === 'Test other').length
+  const many = await Promise.all([11, 12, 13, 14, 15, 16, 17].map((n) => ask(other.client, n)))
+  check(
+    'at most 5 open requests, even all at once',
+    many.filter((a) => !a.error).length === 5 - mine &&
+      many.every((a) => !a.error || a.error.code === 'DF008'),
+    many,
+  )
+
+  // Found, removed, restored
+  const path = newPath(admin)
+  must(await upload(admin.client, path, pdf('wanted')), 'wanted file')
+  const id = must(
+    await admin.client.rpc('admin_publish_document', {
+      subject_id: subjectId,
+      type: 'td',
+      number: 1,
+      title: `TEST wanted ${run}`,
+      academic_year: REQUEST_YEAR,
+      has_solution: false,
+      sharing_basis: 'own_work',
+      file_path: path,
+      file_hash: hashOf('wanted'),
+      page_count: 1,
+    }),
+    'publish wanted',
+  )
+  documents.push(id)
+  const state = async () => (await board(student)).find((r) => r.id === request.id)
+  check('publishing answers the request', (await state())?.answer?.id === id)
+  const late = await ask(student.client, 1)
+  check('asking for a published document is refused', late.error?.code === 'DF007', late)
+  must(
+    await other.client.rpc('report_document', {
+      document_id: id,
+      reason: 'personal_info',
+      details: '',
+    }),
+    'report',
+  )
+  check('hidden by a report: the request opens again', (await state())?.state === 'open')
+  const closed = await moderator.client.rpc('close_request', { request_id: request.id, reason })
+  check('a reviewer can close a request', !closed.error, closed.error)
+}
+
 async function cleanUp() {
   const problems = []
   const note = (step, { error }) => error && problems.push(`${step}: ${error.message}`)
+  note('requests', await owner.from('requests').delete().eq('academic_year', REQUEST_YEAR))
   if (documents.length) {
     note('reports', await owner.from('reports').delete().in('document_id', documents))
     note('review_log', await owner.from('review_log').delete().in('document_id', documents))

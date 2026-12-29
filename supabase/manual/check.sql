@@ -1,11 +1,12 @@
 -- Read only. Run it in the SQL Editor after the last migration file.
 -- Every line must say "ok".
-select 'Row Level Security on 9 tables' as check,
-  case when count(*) = 9 and bool_and(c.relrowsecurity) then 'ok' else 'PROBLEM' end as result
+select 'Row Level Security on 11 tables' as check,
+  case when count(*) = 11 and bool_and(c.relrowsecurity) then 'ok' else 'PROBLEM' end as result
 from pg_class c
 where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
   and c.relname in ('classes', 'profiles', 'memberships', 'class_codes', 'join_attempts',
-    'subjects', 'documents', 'review_log', 'reports')
+    'subjects', 'documents', 'review_log', 'reports',
+    'requests', 'request_votes')
 union all
 select 'Website cannot write to tables',
   case when count(*) = 0 then 'ok' else 'PROBLEM' end

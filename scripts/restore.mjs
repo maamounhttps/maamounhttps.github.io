@@ -19,7 +19,21 @@ if (!process.argv[2] || !existsSync(path.join(folder, 'documents.json'))) {
   fail('Give the dated folder of a backup: npm run restore -- "C:\\...\\2027-01-15_18-30-00"')
 }
 const filesFolder = path.join(folder, '../files')
-const read = (name) => JSON.parse(readFileSync(path.join(folder, `${name}.json`), 'utf8'))
+/** These tables did not exist yet when the oldest backups were made. */
+const ADDED_LATER = ['requests', 'request_votes']
+const read = (name) => {
+  const file = path.join(folder, `${name}.json`)
+  if (!existsSync(file) && ADDED_LATER.includes(name)) return []
+  return JSON.parse(readFileSync(file, 'utf8'))
+}
+// Before changing anything: every file must exist and be readable.
+for (const name of ['people', ...TABLES.map((table) => table.name)]) {
+  try {
+    read(name)
+  } catch {
+    fail(`the backup is damaged: ${name}.json is missing or not readable.`)
+  }
+}
 
 const address = await ask('Address of the NEW project (https://....supabase.co): ')
 if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(address)) fail('This address is not correct.')

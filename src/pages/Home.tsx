@@ -8,6 +8,7 @@ import { loadWaitingProposals } from '../library/proposals'
 import { countOpenRequests } from '../library/requests'
 import { loadReviewQueue } from '../library/review'
 import type { Subject } from '../library/types'
+import { usePacks } from '../packs/packs'
 
 /** The number of cover colours in tokens.css. */
 const COVERS = 8
@@ -21,6 +22,7 @@ export function Home({ isReviewer, isAdmin }: { isReviewer: boolean; isAdmin: bo
       <h1>{t('home.heading')}</h1>
       <div className="shortcuts">
         <WantedLink />
+        <PacksShortcut />
         {isReviewer && <ReviewLink />}
         {isAdmin && <AdminLink />}
       </div>
@@ -109,6 +111,17 @@ function ReviewLink() {
     <a href={linkTo('review')}>
       {t('review.title')}
       {waiting !== null && ` (${waiting})`}
+    </a>
+  )
+}
+
+function PacksShortcut() {
+  const { t } = useI18n()
+  const { packs } = usePacks()
+  return (
+    <a href={linkTo('packs')}>
+      {t('packs.title')}
+      {packs !== null && packs.length > 0 && ` (${packs.length})`}
     </a>
   )
 }

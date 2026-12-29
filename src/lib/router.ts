@@ -27,6 +27,10 @@ export type Route =
   | { page: 'resend'; id: string }
   | { page: 'mine' }
   | { page: 'propose' }
+  | { page: 'offline'; slug: string }
+  | { page: 'packs' }
+  | { page: 'pack'; id: string }
+  | { page: 'packDocument'; id: string; documentId: string }
   | { page: 'review' }
   | { page: 'admin' }
   | { page: 'search'; filters: SearchFilters }
@@ -47,6 +51,7 @@ export function parseRoute(hash: string): Route {
     if (first === 'wanted') return { page: 'wanted', prefill: parsePrefill(query) }
     if (first === 'mine') return { page: 'mine' }
     if (first === 'propose') return { page: 'propose' }
+    if (first === 'packs') return { page: 'packs' }
     if (first === 'review') return { page: 'review' }
     if (first === 'admin') return { page: 'admin' }
     if (first === 'search') return parseSearch(new URLSearchParams(query))
@@ -54,6 +59,13 @@ export function parseRoute(hash: string): Route {
   if (second !== undefined && UUID.test(second) && type === undefined) {
     if (first === 'replace') return { page: 'replace', id: second }
     if (first === 'resend') return { page: 'resend', id: second }
+  }
+  if (first === 'offline' && second !== undefined && SLUG.test(second) && type === undefined) {
+    return { page: 'offline', slug: second }
+  }
+  if (first === 'packs' && second !== undefined && UUID.test(second) && year === undefined) {
+    if (type === undefined) return { page: 'pack', id: second }
+    if (UUID.test(type)) return { page: 'packDocument', id: second, documentId: type }
   }
   if (first === 'd' && second !== undefined && UUID.test(second) && type === undefined) {
     return { page: 'document', id: second }
@@ -119,6 +131,11 @@ export function linkToSearch(filters: SearchFilters): string {
 /** Builds a link, for example linkTo('s', 'asd', 'td') gives "#/s/asd/td". */
 export function linkTo(...segments: string[]): string {
   return '#/' + segments.map(encodeURIComponent).join('/')
+}
+
+/** Opens a page of the site. */
+export function goTo(link: string): void {
+  window.location.hash = link
 }
 
 function subscribe(onChange: () => void): () => void {

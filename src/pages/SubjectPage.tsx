@@ -47,6 +47,13 @@ export function SubjectPage({ slug, type, year }: Props) {
                   )
                 })}
               </ul>
+              {documents.length > 0 && (
+                <p>
+                  <a className="button-second" href={linkTo('offline', slug)}>
+                    {t('packs.make')}
+                  </a>
+                </p>
+              )}
             </section>
           )
         }

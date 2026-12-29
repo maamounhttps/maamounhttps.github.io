@@ -1,5 +1,6 @@
 import type { PostgrestSingleResponse } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import type { PackDocument } from '../packs/db'
 import type { FoundDocument } from './search'
 import type { DocumentDetails, DocumentSummary, MyDocument, Subject } from './types'
 
@@ -33,16 +34,20 @@ export interface SubjectFolder {
   documents: DocumentSummary[]
 }
 
-/** A subject and its published documents, or null if it does not exist. */
-export async function loadSubjectFolder(slug: string): Promise<SubjectFolder | null> {
-  const found = await supabase
+export async function loadSubject(slug: string): Promise<Subject | null> {
+  const { data, error } = await supabase
     .from('subjects')
     .select(SUBJECT_COLUMNS)
     .eq('slug', slug)
     .maybeSingle()
-  if (found.error) throw found.error
-  if (!found.data) return null
-  const subject = withClass([found.data])[0]!
+  if (error) throw error
+  return data && withClass([data])[0]!
+}
+
+/** A subject and its published documents, or null if it does not exist. */
+export async function loadSubjectFolder(slug: string): Promise<SubjectFolder | null> {
+  const subject = await loadSubject(slug)
+  if (!subject) return null
 
   const { data, error } = await supabase
     .from('documents')
@@ -53,6 +58,19 @@ export async function loadSubjectFolder(slug: string): Promise<SubjectFolder | n
     .order('title')
   if (error) throw error
   return { subject, documents: data }
+}
+
+/** The published documents of a subject, with what is needed to save their files. */
+export async function loadSubjectFiles(subjectId: string): Promise<PackDocument[]> {
+  const { data, error } = await supabase
+    .from('documents')
+    .select('id, type, number, title, academic_year, has_solution, version, file_path, file_size')
+    .eq('subject_id', subjectId)
+    .eq('status', 'approved')
+    .order('number', { nullsFirst: false })
+    .order('title')
+  if (error) throw error
+  return data
 }
 
 /** Every published document, for the search. The database sends 1000 lines at a time. */
@@ -96,10 +114,10 @@ export async function loadDocument(id: string): Promise<DocumentDetails | null> 
 }
 
 /** Asks for a link that works for 60 seconds, then downloads the file with it. */
-export async function fetchFile(path: string): Promise<Blob> {
+export async function fetchFile(path: string, signal?: AbortSignal): Promise<Blob> {
   const { data, error } = await supabase.storage.from('documents').createSignedUrl(path, 60)
   if (error) throw error
-  const response = await fetch(data.signedUrl)
+  const response = await fetch(data.signedUrl, { signal: signal ?? null })
   if (!response.ok) throw new Error(`Download failed: ${response.status}`)
   return response.blob()
 }

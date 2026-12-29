@@ -2,7 +2,7 @@
 
 Reviewed library of course documents for one class. The full specification is in `PROMPT_CLAUDE_CODE.md`: read it before starting a phase. Independent student project: never present it as an official university site, never use the university's logo.
 
-**Current phase: 7 (several classes). Then 8: offline exam packs.** Phases 0 to 6 are finished and online. One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
+**Current phase: 8 (offline exam packs), the last one planned.** Phases 0 to 7 are finished and online. One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
 
 ## Commands (Windows, PowerShell)
 
@@ -27,6 +27,7 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - `src/i18n/`: texts. `fr.ts` is the reference, `en.ts` must have the same keys
 - `src/account/`: who I am, class code
 - `src/library/`: subjects, documents, files, PDF reading. `send.ts` sends a file, then creates the document. `review.ts`: decisions and reports
+- `src/packs/`: offline packs. `db.ts` is the browser's database (IndexedDB), `packs.ts` downloads and updates, `viewer.ts` asks the service worker to keep the PDF viewer
 - `src/photos/`: turn, crop and shrink photos, warnings, and our own small PDF builder
 - `src/pages/`, `src/components/`, `src/styles/`
 - `src/fonts/`: the title font (Bricolage Grotesque, licence in `OFL.txt`), on our own site
@@ -50,6 +51,13 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - Proposals: anyone signed in proposes a class, members propose a subject, only the admin decides. `DF009` already exists, `DF010` too many proposals.
 - Helper functions used by policies live in the schema `private`, which the API does not expose.
 
+## Offline packs
+
+- One pack per subject, only on the device. Signing out deletes them, after a warning. Another account deletes them too.
+- `App` opens the pages of the packs before checking the account, so they work with an expired session and no network.
+- At each connection the list is asked again: a removed document is deleted from the device.
+- The service worker keeps the PDF viewer only when the cache `daftari-has-packs` exists, and a new version keeps it before replacing the old one.
+
 ## Conventions
 
 - The owner is a first-year student: simple code, simple explanations, PowerShell commands only.
@@ -63,7 +71,7 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - Routes live after `#`. Never name a route parameter `code`, `error`, `error_code`, `error_description` or `access_token`.
 - No invented documents, users or statistics. Test data is clearly labelled.
 - Do not commit or push unless the owner asks.
-- `Search`, `Wanted`, `Propose`, `Admin`, `Review` and `AddDocument` are downloaded only when they open, inside `LazyPage`.
+- `Search`, `Wanted`, `Propose`, `Packs`, `PackForm`, `Admin`, `Review` and `AddDocument` are downloaded only when they open, inside `LazyPage`.
 
 ## Security rules
 

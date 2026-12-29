@@ -123,13 +123,50 @@ function installPlugin(): Plugin {
         .filter((file) => (file.type === 'chunk' ? file.isEntry : file.fileName.endsWith('.css')))
         .flatMap((file) => [file.fileName, ...(file.type === 'chunk' ? file.imports : [])])
         .map((name) => `/${name}`)
-      const list = JSON.stringify([...new Set(files)].sort())
-      const template = readFileSync(path.resolve(import.meta.dirname, 'src/sw.js'), 'utf8')
-      const version = createHash('sha256').update(list).digest('hex').slice(0, 12)
+      const first = [...new Set(files)].sort()
+      // What the offline packs need: their page, the PDF viewer, and everything these two import.
+      const needed = new Set<string>()
+      const add = (name: string) => {
+        const file = bundle[name]
+        if (file?.type !== 'chunk' || needed.has(`/${name}`)) return
+        needed.add(`/${name}`)
+        file.imports.forEach(add)
+      }
+      for (const file of Object.values(bundle)) {
+        const name = file.fileName
+        if (file.type === 'chunk') {
+          if (/\/(pages\/Packs|components\/PdfPreview)\.tsx$/.test(file.facadeModuleId ?? ''))
+            add(name)
+        } else if (
+          name.includes('pdf.worker') ||
+          // The "nowasm" files are for browsers that are too old for this site.
+          (name.startsWith('pdfjs/') && !/LICENSE|nowasm/.test(name))
+        ) {
+          needed.add(`/${name}`)
+        }
+      }
+      const viewer = [...needed].filter((name) => !first.includes(name)).sort()
+      if (viewer.length < 5) this.error('The files of the offline packs were not found.')
+
+      const read = (name: string) => readFileSync(path.resolve(import.meta.dirname, name), 'utf8')
+      const list = JSON.stringify(first)
+      const viewerList = JSON.stringify(viewer)
+      // The names in /assets/ change with their content. The page and pdfjs must be added.
+      const { version: pdfjs } = JSON.parse(read('node_modules/pdfjs-dist/package.json')) as {
+        version: string
+      }
+      const template = read('src/sw.js')
+      const version = createHash('sha256')
+        .update([list, viewerList, read('index.html'), pdfjs, template].join())
+        .digest('hex')
+        .slice(0, 12)
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',
-        source: template.replace('__VERSION__', version).replace('__FILES__', list),
+        source: template
+          .replace('__VERSION__', version)
+          .replace('__FILES__', list)
+          .replace('__VIEWER__', viewerList),
       })
     },
   }

@@ -3,6 +3,10 @@ import { signOut } from '../auth/session'
 import { APP_NAME, AUTHOR } from '../config'
 import { useI18n } from '../i18n/useI18n'
 import { useOnline } from '../lib/online'
+import { fileSize } from '../library/naming'
+import { totalSize } from '../packs/choose'
+import { readPacks } from '../packs/db'
+import { removeAllPacks } from '../packs/packs'
 import { NAV_PLACE } from './NavBar'
 import { StatusMessage } from './StatusMessage'
 
@@ -12,10 +16,23 @@ export function Layout({ signedIn, children }: { signedIn: boolean; children: Re
   const online = useOnline()
   const main = useRef<HTMLElement>(null)
   const [signOutFailed, setSignOutFailed] = useState(false)
+  const [packsLeft, setPacksLeft] = useState(false)
+  // The packs that signing out would delete, while the person decides.
+  const [warning, setWarning] = useState<{ count: number; size: number } | null>(null)
 
   async function handleSignOut() {
     setSignOutFailed(false)
-    setSignOutFailed(!(await signOut()))
+    setPacksLeft(false)
+    const packs = await readPacks().catch(() => [])
+    if (packs.length > 0 && !warning) {
+      setWarning({ count: packs.length, size: totalSize(packs.flatMap((p) => p.documents)) })
+      window.scrollTo(0, 0)
+      return
+    }
+    const done = await signOut()
+    setWarning(null)
+    setSignOutFailed(!done)
+    if (done && packs.length > 0) await removeAllPacks().catch(() => setPacksLeft(true))
   }
 
   const other = language === 'fr' ? 'en' : 'fr'
@@ -58,6 +75,26 @@ export function Layout({ signedIn, children }: { signedIn: boolean; children: Re
         {!online && <StatusMessage kind="info" text={t('offline')} />}
         {signedIn && signOutFailed && (
           <StatusMessage kind="error" text={t('account.signOutFailed')} />
+        )}
+        {packsLeft && <StatusMessage kind="error" text={t('packs.notDeleted')} />}
+        {signedIn && warning && (
+          <StatusMessage
+            kind="error"
+            title={t('packs.signOutTitle')}
+            text={t('packs.signOutText', {
+              count: String(warning.count),
+              size: fileSize(warning.size, language),
+            })}
+          >
+            <div className="actions">
+              <button type="button" className="button-second" onClick={() => void handleSignOut()}>
+                {t('packs.signOutConfirm')}
+              </button>
+              <button type="button" className="button-second" onClick={() => setWarning(null)}>
+                {t('packs.stay')}
+              </button>
+            </div>
+          </StatusMessage>
         )}
         {children}
       </main>

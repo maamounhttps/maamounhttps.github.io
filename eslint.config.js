@@ -15,7 +15,7 @@ export default defineConfig([
   },
   {
     files: ['scripts/**/*.mjs'],
-    languageOptions: { 
+    languageOptions: {
       globals: {
         console: 'readonly',
         Blob: 'readonly',
@@ -37,6 +37,7 @@ export default defineConfig([
         URL: 'readonly',
         AbortSignal: 'readonly',
         __FILES__: 'readonly',
+        __VIEWER__: 'readonly',
       },
     },
   },

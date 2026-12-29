@@ -22,7 +22,11 @@ export function NavBar({ page }: { page: Route['page'] }) {
   if (!place) return null
 
   const links = [
-    { icon: 'home', href: '#/', pages: ['home', 'subject', 'document', 'propose'] },
+    {
+      icon: 'home',
+      href: '#/',
+      pages: ['home', 'subject', 'document', 'propose', 'offline', 'packs', 'pack', 'packDocument'],
+    },
     { icon: 'search', href: linkTo('search'), pages: ['search'] },
     { icon: 'add', href: linkTo('add'), pages: ['add', 'replace', 'resend'] },
     { icon: 'wanted', href: linkTo('wanted'), pages: ['wanted'] },

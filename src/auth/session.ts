@@ -54,8 +54,11 @@ export async function signInWithGoogle(): Promise<boolean> {
   return error === null
 }
 
-/** Signs out of this device only. Returns false if it failed. */
+/** Signs out of this device only. Returns false if the person is still signed in. */
 export async function signOut(): Promise<boolean> {
   const { error } = await supabase.auth.signOut({ scope: 'local' })
-  return error === null
+  if (error === null) return true
+  // Without a network, there is an error but the session can be gone from this device.
+  const { data } = await supabase.auth.getSession()
+  return data.session === null
 }

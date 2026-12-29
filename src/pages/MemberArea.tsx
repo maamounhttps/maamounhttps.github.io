@@ -1,8 +1,9 @@
-import { lazy, useEffect, useRef } from 'react'
+import { lazy } from 'react'
 import { loadAccount, type Account } from '../account/api'
 import { LazyPage } from '../components/LazyPage'
 import { LoadView } from '../components/LoadView'
 import { NavBar } from '../components/NavBar'
+import { PacksLink } from '../components/PacksLink'
 import { parseRoute, useHash, type Route } from '../lib/router'
 import { useLoad } from '../lib/useLoad'
 import { DocumentPage } from './DocumentPage'
@@ -15,6 +16,7 @@ import { SubjectPage } from './SubjectPage'
 // Downloaded only when they open, so that the home page starts faster on a slow phone.
 const AddDocument = lazy(() => import('./AddDocument'))
 const Admin = lazy(() => import('./Admin'))
+const PackForm = lazy(() => import('./PackForm'))
 const Propose = lazy(() => import('./Propose'))
 const Review = lazy(() => import('./Review'))
 const Search = lazy(() => import('./Search'))
@@ -25,15 +27,18 @@ export function MemberArea({ userId, email }: { userId: string; email: string })
   const { result, reload } = useLoad(loadAccount, userId)
 
   return (
-    <LoadView result={result} reload={reload}>
-      {(account) =>
-        account.is_member ? (
-          <Library userId={userId} role={account.role} />
-        ) : (
-          <Newcomer email={email} onJoined={reload} />
-        )
-      }
-    </LoadView>
+    <>
+      <LoadView result={result} reload={reload}>
+        {(account) =>
+          account.is_member ? (
+            <Library userId={userId} role={account.role} />
+          ) : (
+            <Newcomer email={email} onJoined={reload} />
+          )
+        }
+      </LoadView>
+      {result.status === 'error' && <PacksLink />}
+    </>
   )
 }
 
@@ -51,17 +56,6 @@ function Newcomer(props: { email: string; onJoined: () => void }) {
 function Library({ userId, role }: { userId: string; role: Account['role'] }) {
   const hash = useHash()
   const route = parseRoute(hash)
-
-  // A new page starts at the top, and a screen reader or the Tab key starts there too.
-  // The part after "?" is ignored: the filters of a search are not a new page.
-  const path = hash.split('?')[0]
-  const previousPath = useRef(path)
-  useEffect(() => {
-    if (previousPath.current === path) return
-    previousPath.current = path
-    window.scrollTo(0, 0)
-    document.querySelector('main')?.focus()
-  }, [path])
 
   return (
     <>
@@ -101,6 +95,12 @@ function Page({ userId, role, hash, route }: PageProps) {
       )
     case 'mine':
       return <MyDocuments />
+    case 'offline':
+      return (
+        <LazyPage key={hash}>
+          <PackForm slug={route.slug} userId={userId} />
+        </LazyPage>
+      )
     case 'propose':
       return (
         <LazyPage key="propose">
@@ -133,6 +133,10 @@ function Page({ userId, role, hash, route }: PageProps) {
           <Search filters={route.filters} />
         </LazyPage>
       )
+    // App opens the packs before asking who is signed in.
+    case 'packs':
+    case 'pack':
+    case 'packDocument':
     case 'notFound':
       return <NotFound />
   }

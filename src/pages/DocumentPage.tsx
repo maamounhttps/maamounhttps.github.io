@@ -111,11 +111,14 @@ function Details({ doc, children }: { doc: DocumentDetails; children: ReactNode 
   ]
 
   return (
-    <article>
+    <article className="wide">
       <Breadcrumb
         links={[
           { href: linkTo('s', doc.subject.slug), label: doc.subject.name },
-          { href: linkTo('s', doc.subject.slug, doc.type), label: t(`type.${doc.type}`) },
+          {
+            href: linkTo('s', doc.subject.slug, doc.type),
+            label: t(`type.${doc.type}`),
+          },
           {
             href: linkTo('s', doc.subject.slug, doc.type, doc.academic_year),
             label: doc.academic_year,
@@ -136,7 +139,7 @@ function Details({ doc, children }: { doc: DocumentDetails; children: ReactNode 
         </button>
         <button
           type="button"
-          className="button"
+          className="button-second"
           disabled={busy}
           onClick={() => void withFile(save)}
         >
@@ -150,29 +153,32 @@ function Details({ doc, children }: { doc: DocumentDetails; children: ReactNode 
         <StatusMessage kind="error" text={isFinished ? t('doc.fileGone') : t('doc.fileError')} />
       )}
 
-      {preview && (
-        <Suspense fallback={<p className="muted">{t('loading')}</p>}>
-          <PdfPreview file={preview} />
-        </Suspense>
-      )}
-
-      <dl className="details">
-        {rows.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {doc.status === 'approved' && (
-        <>
-          <p>
-            <a href={linkTo('replace', doc.id)}>{t('doc.better')}</a>
-          </p>
-          <ReportForm documentId={doc.id} />
-        </>
-      )}
-      {children}
+      <div className={preview ? 'document document-open' : 'document'}>
+        {preview && (
+          <Suspense fallback={<p className="muted">{t('loading')}</p>}>
+            <PdfPreview file={preview} />
+          </Suspense>
+        )}
+        <div>
+          <dl className="details">
+            {rows.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {doc.status === 'approved' && (
+            <>
+              <p>
+                <a href={linkTo('replace', doc.id)}>{t('doc.better')}</a>
+              </p>
+              <ReportForm documentId={doc.id} />
+            </>
+          )}
+          {children}
+        </div>
+      </div>
     </article>
   )
 }

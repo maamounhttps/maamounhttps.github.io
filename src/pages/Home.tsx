@@ -7,21 +7,21 @@ import { loadSubjects } from '../library/api'
 import { countOpenRequests } from '../library/requests'
 import { loadReviewQueue } from '../library/review'
 
+/** The number of cover colours in tokens.css. */
+const COVERS = 8
+
 export function Home({ isReviewer, isAdmin }: { isReviewer: boolean; isAdmin: boolean }) {
   const { t } = useI18n()
   const { result, reload } = useLoad(loadSubjects, '')
 
   return (
-    <section>
-      <h1>{t('home.title')}</h1>
-      <nav className="shortcuts">
-        <a href={linkTo('search')}>{t('search.title')}</a>
-        <a href={linkTo('add')}>{t('home.add')}</a>
-        <a href={linkTo('mine')}>{t('mine.title')}</a>
+    <section className="wide">
+      <h1>{t('home.heading')}</h1>
+      <div className="shortcuts">
         <WantedLink />
         {isReviewer && <ReviewLink />}
         {isAdmin && <a href={linkTo('admin')}>{t('admin.title')}</a>}
-      </nav>
+      </div>
       <LoadView result={result} reload={reload}>
         {(subjects) => {
           if (subjects.length === 0) {
@@ -36,17 +36,26 @@ export function Home({ isReviewer, isAdmin }: { isReviewer: boolean; isAdmin: bo
           return semesters.map((semester) => (
             <section key={semester}>
               <h2>{t('home.semester', { number: String(semester) })}</h2>
-              <ul className="folders">
-                {subjects
-                  .filter((subject) => subject.semester === semester)
-                  .map((subject) => (
-                    <li key={subject.id}>
-                      <a href={linkTo('s', subject.slug)}>
-                        {subject.name}
-                        {subject.hidden && <span className="muted">({t('home.hidden')})</span>}
-                      </a>
-                    </li>
-                  ))}
+              <ul className="covers">
+                {subjects.map(
+                  // The colour comes from the place in the whole list, so two neighbours differ.
+                  (subject, index) =>
+                    subject.semester === semester && (
+                      <li key={subject.id}>
+                        <a
+                          className={`cover cover-${(index % COVERS) + 1}`}
+                          href={linkTo('s', subject.slug)}
+                        >
+                          <span className="cover-label">
+                            {subject.name}
+                            {subject.hidden && (
+                              <span className="cover-note">({t('home.hidden')})</span>
+                            )}
+                          </span>
+                        </a>
+                      </li>
+                    ),
+                )}
               </ul>
             </section>
           ))

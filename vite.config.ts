@@ -104,8 +104,8 @@ function installPlugin(): Plugin {
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#f6f7f5',
-        theme_color: '#1f5f5b',
+        background_color: '#f4f5f7',
+        theme_color: '#24469c',
         icons: [
           icon('icon-192', 192, 'any'),
           icon('icon-512', 512, 'any'),

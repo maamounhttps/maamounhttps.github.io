@@ -1,4 +1,5 @@
 import { Breadcrumb } from '../components/Breadcrumb'
+import { DocumentRow } from '../components/DocumentRow'
 import { LoadView } from '../components/LoadView'
 import { useI18n } from '../i18n/useI18n'
 import { linkTo, linkToAdd, linkToWanted, type Prefill } from '../lib/router'
@@ -85,7 +86,10 @@ export function SubjectPage({ slug, type, year }: Props) {
         }
 
         const ofYear = ofType.filter((doc) => doc.academic_year === year)
-        const typeLink = { href: linkTo('s', slug, type), label: t(`type.${type}`) }
+        const typeLink = {
+          href: linkTo('s', slug, type),
+          label: t(`type.${type}`),
+        }
         return (
           <section>
             <Breadcrumb links={[subjectLink, typeLink]} />
@@ -98,15 +102,7 @@ export function SubjectPage({ slug, type, year }: Props) {
             ) : (
               <ul className="folders">
                 {ofYear.map((doc) => (
-                  <li key={doc.id}>
-                    <a href={linkTo('d', doc.id)}>
-                      <span>
-                        {doc.number !== null && `${doc.number}. `}
-                        {doc.title}
-                      </span>
-                      {doc.has_solution && <span className="muted">{t('doc.solution')}</span>}
-                    </a>
-                  </li>
+                  <DocumentRow key={doc.id} doc={doc} />
                 ))}
               </ul>
             )}
@@ -123,12 +119,14 @@ function EmptyFolder({ what, folder }: { what: string; folder: Prefill }) {
     <div className="empty">
       <h2>{t('folder.emptyTitle')}</h2>
       <p>{t('folder.emptyText', { what })}</p>
-      <p>
-        <a href={linkToAdd(folder)}>{t('home.add')}</a>
-      </p>
-      <p>
-        <a href={linkToWanted(folder)}>{t('wanted.ask')}</a>
-      </p>
+      <div className="actions">
+        <a className="button" href={linkToAdd(folder)}>
+          {t('home.add')}
+        </a>
+        <a className="button-second" href={linkToWanted(folder)}>
+          {t('wanted.ask')}
+        </a>
+      </div>
     </div>
   )
 }

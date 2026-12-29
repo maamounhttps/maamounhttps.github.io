@@ -2,7 +2,7 @@
 
 Reviewed library of course documents for one class. The full specification is in `PROMPT_CLAUDE_CODE.md`: read it before starting a phase. Independent student project: never present it as an official university site, never use the university's logo.
 
-**Phases 0 to 5 are finished and online (5 is the wanted board).** For new work: one phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
+**Current phase: 6 (design).** Phases 0 to 5 are finished and online. One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
 
 ## Commands (Windows, PowerShell)
 
@@ -29,6 +29,7 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - `src/library/`: subjects, documents, files, PDF reading. `send.ts` sends a file, then creates the document. `review.ts`: decisions and reports
 - `src/photos/`: turn, crop and shrink photos, warnings, and our own small PDF builder
 - `src/pages/`, `src/components/`, `src/styles/`
+- `src/fonts/`: the title font (Bricolage Grotesque, licence in `OFL.txt`), on our own site
 - `src/sw.js`: service worker, filled in by `vite.config.ts`. It never keeps documents or answers of Supabase
 - `supabase/migrations/`: every database change, as SQL files. Never edit a file that was already run: add a new one
 - `supabase/manual/`: read-only check and example commands for the SQL Editor
@@ -54,6 +55,8 @@ Run typecheck, lint, tests and build before saying that a phase is finished, and
 - TypeScript stays below 6.1 until `typescript-eslint` supports a newer version.
 - No visible text in components: always `t('key')`. French by default.
 - Colours and sizes come from `tokens.css`. Use `inline`/`block` CSS properties, not left/right (Arabic later).
+- Design: a school notebook. Ink blue is the only accent, red is only the margin line of titles, and only the covers of subjects are colourful. One `button` per page, then `button-second` and `button-quiet`.
+- `NavBar` is the main menu: at the bottom of phones, at the top from 56rem.
 - Phone first (360 px). Every page has loading, empty, error and offline states. Status is never shown by colour alone.
 - Routes live after `#`. Never name a route parameter `code`, `error`, `error_code`, `error_description` or `access_token`.
 - No invented documents, users or statistics. Test data is clearly labelled.

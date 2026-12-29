@@ -151,7 +151,7 @@ function Decide({ doc, onDecided, onReload }: Props) {
         </button>
         <button
           type="button"
-          className="button"
+          className="button-second"
           disabled={busy}
           onClick={() => void decide('request_changes')}
         >
@@ -159,7 +159,7 @@ function Decide({ doc, onDecided, onReload }: Props) {
         </button>
         <button
           type="button"
-          className="button"
+          className="button-second"
           disabled={busy}
           onClick={() => void decide('reject')}
         >

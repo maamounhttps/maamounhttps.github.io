@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Breadcrumb } from '../components/Breadcrumb'
+import { DocumentRow } from '../components/DocumentRow'
 import { LoadView } from '../components/LoadView'
 import { useI18n } from '../i18n/useI18n'
-import { linkTo, linkToSearch, linkToWanted, parseRoute } from '../lib/router'
+import { linkToSearch, linkToWanted, parseRoute } from '../lib/router'
 import { useLoad } from '../lib/useLoad'
 import { loadPublished } from '../library/api'
 import { yearsOf } from '../library/naming'
@@ -43,7 +43,6 @@ export default function Search({ filters: first }: { filters: SearchFilters }) {
 
   return (
     <section>
-      <Breadcrumb links={[]} />
       <h1>{t('search.title')}</h1>
       <LoadView result={result} reload={reload}>
         {(documents) => (
@@ -142,11 +141,12 @@ function Results({ documents, filters, change }: ResultsProps) {
         <div className="empty">
           <h2>{t('search.emptyTitle')}</h2>
           <p>{t('search.emptyText')}</p>
-          <button type="button" className="button" onClick={() => change(NO_FILTERS)}>
-            {t('search.clear')}
-          </button>
-          <p>
+          <div className="actions">
+            <button type="button" className="button" onClick={() => change(NO_FILTERS)}>
+              {t('search.clear')}
+            </button>
             <a
+              className="button-second"
               href={linkToWanted({
                 ...(filters.subject && { subject: filters.subject }),
                 ...(filters.type && { type: filters.type }),
@@ -155,24 +155,12 @@ function Results({ documents, filters, change }: ResultsProps) {
             >
               {t('wanted.ask')}
             </a>
-          </p>
+          </div>
         </div>
       ) : (
         <ul className="folders">
           {found.map((doc) => (
-            <li key={doc.id}>
-              <a href={linkTo('d', doc.id)}>
-                <span>
-                  {doc.title}
-                  <br />
-                  <span className="muted">
-                    {doc.subject.name}, {t(`type.${doc.type}`)}
-                    {doc.number !== null && ` ${doc.number}`}, {doc.academic_year}
-                  </span>
-                </span>
-                {doc.has_solution && <span className="muted">{t('doc.solution')}</span>}
-              </a>
-            </li>
+            <DocumentRow key={doc.id} doc={doc} subject={doc.subject.name} />
           ))}
         </ul>
       )}

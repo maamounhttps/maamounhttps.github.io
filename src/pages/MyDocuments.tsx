@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Breadcrumb } from '../components/Breadcrumb'
 import { LoadView } from '../components/LoadView'
 import { StatusLabel } from '../components/StatusLabel'
 import { StatusMessage } from '../components/StatusMessage'
@@ -16,14 +15,17 @@ export function MyDocuments() {
 
   return (
     <section>
-      <Breadcrumb links={[]} />
       <h1>{t('mine.title')}</h1>
       <LoadView result={result} reload={reload}>
         {(documents) =>
           documents.length === 0 ? (
             <div className="empty">
               <h2>{t('mine.emptyTitle')}</h2>
-              <a href={linkTo('add')}>{t('home.add')}</a>
+              <div className="actions">
+                <a className="button" href={linkTo('add')}>
+                  {t('home.add')}
+                </a>
+              </div>
             </div>
           ) : (
             <ul className="mine">
@@ -72,7 +74,9 @@ function MyDocumentItem({ doc, onWithdrawn }: { doc: MyDocument; onWithdrawn: ()
       </p>
       <StatusLabel status={doc.status} />
       {doc.status === 'hidden' && !doc.review_reason && <p>{t('mine.reported')}</p>}
-      {doc.review_reason && <p className="free-text">{t('mine.reason', { reason: doc.review_reason })}</p>}
+      {doc.review_reason && (
+        <p className="free-text">{t('mine.reason', { reason: doc.review_reason })}</p>
+      )}
       {failed && <StatusMessage kind="error" text={t('mine.withdrawFailed')} />}
       <div className="mine-actions">
         <a href={linkTo('d', doc.id)}>{t('mine.open')}</a>

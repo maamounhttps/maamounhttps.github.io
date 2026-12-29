@@ -3,6 +3,7 @@ import { signOut } from '../auth/session'
 import { APP_NAME } from '../config'
 import { useI18n } from '../i18n/useI18n'
 import { useOnline } from '../lib/online'
+import { NAV_PLACE } from './NavBar'
 import { StatusMessage } from './StatusMessage'
 
 /** The frame around every page: header, network and sign-out messages, footer. */
@@ -28,8 +29,14 @@ export function Layout({ signedIn, children }: { signedIn: boolean; children: Re
 
       <header className="header">
         <a className="brand" href="#/">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="5" y="3" width="22" height="26" rx="3" />
+            <path d="M10 3v26" />
+          </svg>
           {APP_NAME}
         </a>
+        {/* NavBar fills this in for members. */}
+        <div id={NAV_PLACE} />
         <div className="header-actions">
           <button
             type="button"

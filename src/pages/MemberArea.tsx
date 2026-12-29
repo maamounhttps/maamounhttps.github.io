@@ -2,7 +2,8 @@ import { lazy, useEffect, useRef } from 'react'
 import { loadAccount, type Account } from '../account/api'
 import { LazyPage } from '../components/LazyPage'
 import { LoadView } from '../components/LoadView'
-import { parseRoute, useHash } from '../lib/router'
+import { NavBar } from '../components/NavBar'
+import { parseRoute, useHash, type Route } from '../lib/router'
 import { useLoad } from '../lib/useLoad'
 import { DocumentPage } from './DocumentPage'
 import { Home } from './Home'
@@ -36,9 +37,6 @@ export function MemberArea({ userId, email }: { userId: string; email: string })
 }
 
 function Library({ userId, role }: { userId: string; role: Account['role'] }) {
-  // Hiding a page is only for comfort: the database checks the role itself.
-  const isAdmin = role === 'admin'
-  const isReviewer = isAdmin || role === 'moderator'
   const hash = useHash()
   const route = parseRoute(hash)
 
@@ -52,6 +50,26 @@ function Library({ userId, role }: { userId: string; role: Account['role'] }) {
     window.scrollTo(0, 0)
     document.querySelector('main')?.focus()
   }, [path])
+
+  return (
+    <>
+      <NavBar page={route.page} />
+      <Page userId={userId} role={role} hash={hash} route={route} />
+    </>
+  )
+}
+
+interface PageProps {
+  userId: string
+  role: Account['role']
+  hash: string
+  route: Route
+}
+
+function Page({ userId, role, hash, route }: PageProps) {
+  // Hiding a page is only for comfort: the database checks the role itself.
+  const isAdmin = role === 'admin'
+  const isReviewer = isAdmin || role === 'moderator'
 
   switch (route.page) {
     case 'home':

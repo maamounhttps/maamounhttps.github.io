@@ -1,5 +1,4 @@
 import { useState, type SubmitEvent } from 'react'
-import { Breadcrumb } from '../components/Breadcrumb'
 import { LoadView } from '../components/LoadView'
 import { MIN_REASON, ReasonField } from '../components/ReasonField'
 import { StatusMessage } from '../components/StatusMessage'
@@ -33,7 +32,6 @@ export default function Wanted(props: { prefill: Prefill; isReviewer: boolean })
   const { result, reload } = useLoad(loadBoard, '')
   return (
     <section>
-      <Breadcrumb links={[]} />
       <h1>{t('wanted.title')}</h1>
       <LoadView result={result} reload={reload}>
         {(board) => <BoardView first={board} {...props} />}
@@ -89,7 +87,7 @@ function BoardView({ first, prefill, isReviewer }: BoardProps) {
         )}
       </div>
 
-      <details className="guide" open={prefill.subject !== undefined}>
+      <details className="guide guide-button" open={prefill.subject !== undefined}>
         <summary>{t('wanted.ask')}</summary>
         <AskForm subjects={first.subjects} prefill={prefill} run={run} busy={busy} />
       </details>
@@ -153,9 +151,8 @@ function RequestItem({ request, isReviewer, run, busy }: ItemProps) {
   return (
     <li>
       <h3>{name}</h3>
-      <p className="muted">
-        {request.academic_year}. {t('wanted.people', { count: String(request.people) })}
-      </p>
+      <p className="muted small">{request.academic_year}</p>
+      <p className="people">{t('wanted.people', { count: String(request.people) })}</p>
       {request.note && <p className="free-text">{request.note}</p>}
       {request.asked_by && (
         <p className="muted">{t('wanted.askedBy', { name: request.asked_by })}</p>
@@ -177,7 +174,9 @@ function RequestItem({ request, isReviewer, run, busy }: ItemProps) {
                 subject: request.subject_slug,
                 type: request.type,
                 year: request.academic_year,
-                ...(request.number !== null && { number: String(request.number) }),
+                ...(request.number !== null && {
+                  number: String(request.number),
+                }),
               })}
             >
               {t('wanted.have')}

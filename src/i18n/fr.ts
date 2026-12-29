@@ -331,6 +331,14 @@ export const fr = {
   'wanted.refused': 'Cette action n’est pas autorisée, ou une valeur est incorrecte.',
   'wanted.failed': 'Rien n’a été enregistré. Vérifiez votre connexion, puis réessayez.',
 
+  'home.heading': 'Matières',
+  'nav.label': 'Menu principal',
+  'nav.home': 'Accueil',
+  'nav.search': 'Rechercher',
+  'nav.add': 'Ajouter',
+  'nav.wanted': 'Recherchés',
+  'nav.mine': 'Mes docs',
+
   'notFound.title': 'Page introuvable',
   'notFound.text': 'Cette adresse ne correspond à aucune page.',
   'notFound.back': 'Retour à l’accueil',

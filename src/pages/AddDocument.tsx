@@ -1,5 +1,4 @@
 import { useRef, useState, type SubmitEvent } from 'react'
-import { Breadcrumb } from '../components/Breadcrumb'
 import { LoadView } from '../components/LoadView'
 import { PhotoEditor } from '../components/PhotoEditor'
 import { PhotoGuide, Rules } from '../components/SendGuide'
@@ -112,7 +111,6 @@ export default function AddDocument(props: { userId: string; isAdmin: boolean; r
 
   return (
     <section>
-      <Breadcrumb links={[]} />
       <h1>{title}</h1>
       <LoadView result={result} reload={reload}>
         {(data) => {
@@ -232,9 +230,7 @@ function AddForm({ subjects, start, action, oldTitle, userId, canPublish }: Form
       },
     )
     arrived.current =
-      'problem' in result && result.uploaded
-        ? { hash: prepared.hash, path: result.uploaded }
-        : null
+      'problem' in result && result.uploaded ? { hash: prepared.hash, path: result.uploaded } : null
     return result
   }
 
@@ -426,7 +422,7 @@ function AddForm({ subjects, start, action, oldTitle, userId, canPublish }: Form
           {problem === 'network' ? t('retry') : t('add.send')}
         </button>
         {canPublish && (
-          <button className="button" value="publish" disabled={busy}>
+          <button className="button-second" value="publish" disabled={busy}>
             {t('add.button')}
           </button>
         )}

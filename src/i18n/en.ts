@@ -330,6 +330,14 @@ export const en: Messages = {
   'wanted.refused': 'This action is not allowed, or a value is wrong.',
   'wanted.failed': 'Nothing was saved. Check your connection, then try again.',
 
+  'home.heading': 'Subjects',
+  'nav.label': 'Main menu',
+  'nav.home': 'Home',
+  'nav.search': 'Search',
+  'nav.add': 'Add',
+  'nav.wanted': 'Wanted',
+  'nav.mine': 'My docs',
+
   'notFound.title': 'Page not found',
   'notFound.text': 'This address does not match any page.',
   'notFound.back': 'Back to home',

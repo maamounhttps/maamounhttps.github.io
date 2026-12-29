@@ -2,34 +2,71 @@
 :root {
   color-scheme: light dark;
 
-  --bg: #f6f7f5;
+  /* A school notebook: white paper, ink blue, and one red margin line. */
+  --bg: #f4f5f7;
   --surface: #ffffff;
-  --text: #1d2624;
-  --muted: #55615e;
-  --border: #cdd5d2;
-  --accent: #1f5f5b;
+  --text: #1a2230;
+  --muted: #566071;
+  --border: #d6dae1;
+  --accent: #24469c;
+  --accent-soft: #e6ecf8;
   --accent-text: #ffffff;
+  --margin-line: #d8574f;
   --error: #a12622;
   --focus: #0b57d0;
 
+  /* The covers of the subjects. The label on a cover stays white in both themes. */
+  --cover-1: #2f5ba8;
+  --cover-2: #b8473f;
+  --cover-3: #3c7a54;
+  --cover-4: #c48a22;
+  --cover-5: #27808a;
+  --cover-6: #7b4a72;
+  --cover-7: #c66a30;
+  --cover-8: #566579;
+  --label: #ffffff;
+  --label-text: #1a2230;
+  --label-muted: #566071;
+  --label-rule: #c5cfe2;
+
+  --font-title: 'Bricolage Grotesque', system-ui, sans-serif;
+  --text-small: 0.875rem;
+  --text-large: 1.1875rem;
+  --text-title: 1.75rem;
+
+  --space-05: 0.25rem;
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
   --space-4: 2.5rem;
   --radius: 0.5rem;
   --tap: 2.75rem; /* 44 px: comfortable for a finger */
+  --page: 64rem; /* the widest page, on a computer */
+  --column: 42rem; /* comfortable for reading and for forms */
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141a19;
-    --surface: #1d2523;
-    --text: #e6ecea;
-    --muted: #a5b1ad;
-    --border: #3b4744;
-    --accent: #7fc9c1;
-    --accent-text: #10201e;
+    --bg: #14171d;
+    --surface: #1d222b;
+    --text: #e6e9ef;
+    --muted: #a5aebd;
+    --border: #363e4b;
+    --accent: #a3bbf5;
+    --accent-soft: #28334c;
+    --accent-text: #121a2c;
+    --margin-line: #c9605a;
     --error: #ff9d96;
     --focus: #9cc2ff;
+
+    --cover-1: #2a4c88;
+    --cover-2: #8f3a34;
+    --cover-3: #336348;
+    --cover-4: #94691d;
+    --cover-5: #23666e;
+    --cover-6: #653f5e;
+    --cover-7: #98532a;
+    --cover-8: #465364;
+    --label: #e9ebef;
   }
 }

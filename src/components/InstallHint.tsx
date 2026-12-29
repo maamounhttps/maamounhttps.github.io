@@ -7,7 +7,7 @@ export function InstallHint() {
   if (install) {
     return (
       <p>
-        <button type="button" className="button" onClick={install}>
+        <button type="button" className="button-second" onClick={install}>
           {t('install.button')}
         </button>
       </p>

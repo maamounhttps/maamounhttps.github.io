@@ -2,7 +2,7 @@
 
 Reviewed library of course documents for one class. The full specification is in `PROMPT_CLAUDE_CODE.md`: read it before starting a phase. Independent student project: never present it as an official university site, never use the university's logo.
 
-**Current phase: 5 (wanted board).** Phases 0 to 4 are finished. One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
+**Phases 0 to 5 are finished and online (5 is the wanted board).** For new work: one phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
 
 ## Commands (Windows, PowerShell)
 

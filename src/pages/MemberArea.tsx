@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { loadAccount } from '../account/api'
+import { loadAccount, type Account } from '../account/api'
 import { LoadView } from '../components/LoadView'
 import { parseRoute, useHash } from '../lib/router'
 import { useLoad } from '../lib/useLoad'
@@ -9,6 +9,7 @@ import { Home } from './Home'
 import { Join } from './Join'
 import { MyDocuments } from './MyDocuments'
 import { NotFound } from './NotFound'
+import { Review } from './Review'
 import { SubjectPage } from './SubjectPage'
 
 /** Everything after sign-in: the class code page, then the library. */
@@ -19,7 +20,7 @@ export function MemberArea({ userId, email }: { userId: string; email: string })
     <LoadView result={result} reload={reload}>
       {(account) =>
         account.is_member ? (
-          <Library userId={userId} isAdmin={account.role === 'admin'} />
+          <Library userId={userId} role={account.role} />
         ) : (
           <Join email={email} onJoined={reload} />
         )
@@ -28,7 +29,10 @@ export function MemberArea({ userId, email }: { userId: string; email: string })
   )
 }
 
-function Library({ userId, isAdmin }: { userId: string; isAdmin: boolean }) {
+function Library({ userId, role }: { userId: string; role: Account['role'] }) {
+  // Hiding a page is only for comfort: the database checks the role itself.
+  const isAdmin = role === 'admin'
+  const isReviewer = isAdmin || role === 'moderator'
   const hash = useHash()
   const route = parseRoute(hash)
 
@@ -43,11 +47,11 @@ function Library({ userId, isAdmin }: { userId: string; isAdmin: boolean }) {
 
   switch (route.page) {
     case 'home':
-      return <Home />
+      return <Home isReviewer={isReviewer} />
     case 'subject':
       return <SubjectPage {...route} />
     case 'document':
-      return <DocumentPage id={route.id} />
+      return <DocumentPage key={route.id} id={route.id} isReviewer={isReviewer} />
     case 'add':
     case 'replace':
     case 'resend':
@@ -55,6 +59,8 @@ function Library({ userId, isAdmin }: { userId: string; isAdmin: boolean }) {
       return <AddDocument key={hash} userId={userId} isAdmin={isAdmin} route={route} />
     case 'mine':
       return <MyDocuments />
+    case 'review':
+      return isReviewer ? <Review /> : <NotFound />
     case 'notFound':
       return <NotFound />
   }

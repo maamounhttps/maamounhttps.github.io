@@ -313,7 +313,8 @@ a {
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   width: 100%;
   min-height: var(--tap);
   padding: var(--space-1);
@@ -482,4 +483,25 @@ legend {
   border: 1px solid var(--muted);
   border-radius: var(--radius);
   text-align: center;
+}
+
+/* Review */
+.review {
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--border);
+}
+
+.review ul {
+  padding-inline-start: var(--space-3);
+}
+
+.mine h3 {
+  margin: 0;
+}
+
+/* Text written by people: keeps their line breaks, and long words never overflow. */
+.free-text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }

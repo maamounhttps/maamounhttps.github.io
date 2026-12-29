@@ -3,8 +3,9 @@ import { useI18n } from '../i18n/useI18n'
 import { linkTo } from '../lib/router'
 import { useLoad } from '../lib/useLoad'
 import { loadSubjects } from '../library/api'
+import { loadReviewQueue } from '../library/review'
 
-export function Home() {
+export function Home({ isReviewer }: { isReviewer: boolean }) {
   const { t } = useI18n()
   const { result, reload } = useLoad(loadSubjects, '')
 
@@ -14,6 +15,7 @@ export function Home() {
       <nav className="shortcuts">
         <a href={linkTo('add')}>{t('home.add')}</a>
         <a href={linkTo('mine')}>{t('mine.title')}</a>
+        {isReviewer && <ReviewLink />}
       </nav>
       <LoadView result={result} reload={reload}>
         {(subjects) => {
@@ -46,5 +48,19 @@ export function Home() {
         }}
       </LoadView>
     </section>
+  )
+}
+
+/** The link works even if the number could not be loaded. */
+function ReviewLink() {
+  const { t } = useI18n()
+  const { result } = useLoad(loadReviewQueue, '')
+  const waiting =
+    result.status === 'ready' ? result.data.documents.length + result.data.reports.length : null
+  return (
+    <a href={linkTo('review')}>
+      {t('review.title')}
+      {waiting !== null && ` (${waiting})`}
+    </a>
   )
 }

@@ -71,7 +71,8 @@ function MyDocumentItem({ doc, onWithdrawn }: { doc: MyDocument; onWithdrawn: ()
         {new Date(doc.submitted_at).toLocaleDateString(language)}
       </p>
       <StatusLabel status={doc.status} />
-      {doc.review_reason && <p>{t('mine.reason', { reason: doc.review_reason })}</p>}
+      {doc.status === 'hidden' && !doc.review_reason && <p>{t('mine.reported')}</p>}
+      {doc.review_reason && <p className="free-text">{t('mine.reason', { reason: doc.review_reason })}</p>}
       {failed && <StatusMessage kind="error" text={t('mine.withdrawFailed')} />}
       <div className="mine-actions">
         <a href={linkTo('d', doc.id)}>{t('mine.open')}</a>

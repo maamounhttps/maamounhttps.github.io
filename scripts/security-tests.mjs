@@ -65,8 +65,8 @@ async function upload(client, path, body, contentType = 'application/pdf', upser
 
 async function prepare() {
   // One after the other: Supabase limits how fast accounts can be created.
-  for (const name of ['admin', 'student', 'other', 'outsider']) await createPerson(name)
-  const { admin, student, other } = people
+  for (const name of ['admin', 'student', 'other', 'moderator', 'outsider']) await createPerson(name)
+  const { admin, student, other, moderator } = people
 
   const classes = must(await owner.from('classes').select('id').eq('name', 'L1 LCS'), 'class')
   classId = classes[0]?.id
@@ -76,13 +76,18 @@ async function prepare() {
   must(
     await owner
       .from('profiles')
-      .insert([profile('admin', 'admin'), profile('student', 'student'), profile('other', 'student')]),
+      .insert([
+        profile('admin', 'admin'),
+        profile('student', 'student'),
+        profile('other', 'student'),
+        profile('moderator', 'moderator'),
+      ]),
     'profiles',
   )
   must(
     await owner
       .from('memberships')
-      .insert([admin, student, other].map((person) => ({ class_id: classId, user_id: person.id }))),
+      .insert([admin, student, other, moderator].map((person) => ({ class_id: classId, user_id: person.id }))),
     'memberships',
   )
 }
@@ -200,6 +205,7 @@ async function main() {
     `INFO  a fake PDF (text declared as PDF) is ${fake.error ? 'refused' : 'ACCEPTED'} by Storage`,
   )
 
+  await reviewTests(subjectId)
   await sendingTests(subjectId, published)
 
   // Wrong class codes: 6 at the same moment, to check that speed does not help.
@@ -214,6 +220,121 @@ async function main() {
     words.filter((word) => word === 'wrong_code').length === 5 && words.includes('too_many_attempts'),
     words,
   )
+}
+
+/** Phase 3: decisions, versions and reports. */
+async function reviewTests(subjectId) {
+  const { admin, student, other, moderator, outsider } = people
+  /** Sends a file and submits it, like the website does. */
+  const propose = async (person, text, replacesId = null) => {
+    const path = newPath(person)
+    must(await upload(person.client, path, pdf(text)), `file ${text}`)
+    const answer = await person.client.rpc('submit_document', {
+      subject_id: subjectId,
+      type: 'tp',
+      number: 5,
+      title: `TEST ${text} ${run}`,
+      academic_year: '2026-2027',
+      has_solution: false,
+      sharing_basis: 'own_work',
+      file_path: path,
+      file_hash: hashOf(text),
+      page_count: 1,
+      replaces_id: replacesId,
+    })
+    const id = must(answer, `submit ${text}`)
+    documents.push(id)
+    return { id, path }
+  }
+  const review = (client, doc, decision, reason = null, path = doc.path) =>
+    client.rpc('review_document', { document_id: doc.id, seen_file_path: path, decision, reason })
+  const report = (client, doc, reason) =>
+    client.rpc('report_document', { document_id: doc.id, reason, details: `TEST ${run}` })
+  const handle = (client, id, decision, reason = null) =>
+    client.rpc('handle_report', { report_id: id, decision, reason })
+  const statusOf = async (doc) =>
+    must(await owner.from('documents').select('status').eq('id', doc.id), 'status')[0].status
+  const canOpen = async (person, doc) =>
+    !(await files(person.client).createSignedUrl(doc.path, 60)).error
+
+  const first = await propose(student, 'first')
+  const own = await propose(moderator, 'own')
+  const refusals = await Promise.all(
+    [student.client, other.client, outsider.client, visitor].flatMap((client) => [
+      review(client, first, 'approve'),
+      client.rpc('review_queue'),
+      client.rpc('review_details', { document_id: first.id }),
+    ]),
+  )
+  check('test 1: only reviewers can decide or read the queue', refusals.every((a) => a.error), refusals)
+  check('test 1: the document still waits', (await statusOf(first)) === 'pending')
+  const self = await review(moderator.client, own, 'approve')
+  check('test 7: a moderator cannot approve their own document', self.error?.code === '42501', self)
+  const wrongFile = await review(moderator.client, first, 'approve', null, own.path)
+  check('approving another file than the one read is refused', wrongFile.error?.code === 'DF003')
+  const noReason = await review(moderator.client, first, 'reject')
+  check('rejecting without a reason is refused', noReason.error?.code === '23514', noReason)
+
+  // Two reviewers at the same moment
+  const both = await Promise.all([
+    review(admin.client, first, 'approve'),
+    review(moderator.client, first, 'approve'),
+  ])
+  check('two reviewers together: only one decision counts', both.filter((a) => !a.error).length === 1, both)
+  check('members can open the approved file', await canOpen(other, first))
+
+  // Two better versions, approved at the same moment
+  const second = await propose(student, 'second', first.id)
+  const third = await propose(other, 'third', first.id)
+  const versions = await Promise.all([
+    review(admin.client, second, 'approve'),
+    review(moderator.client, third, 'approve'),
+  ])
+  const states = await Promise.all([first, second, third].map(statusOf))
+  check(
+    'test 9: exactly one version stays published',
+    versions.every((a) => !a.error) &&
+      states.filter((status) => status === 'approved').length === 1 &&
+      states.filter((status) => status === 'archived').length === 2,
+    { versions, states },
+  )
+  check('members cannot open an archived version', !(await canOpen(other, first)))
+
+  // Reports
+  const current = states[1] === 'approved' ? second : third
+  const outside = await Promise.all([
+    report(outsider.client, current, 'personal_info'),
+    report(visitor, current, 'personal_info'),
+  ])
+  check('only members can report', outside.every((a) => a.error), outside)
+  const mild = await report(other.client, current, 'unreadable')
+  check('an ordinary report does not hide', mild.data === false, mild)
+  const twice = await report(other.client, current, 'personal_info')
+  check('the same person cannot report twice', twice.error?.code === 'DF005', twice)
+  const serious = await report(admin.client, current, 'personal_info')
+  check('a serious report hides the document', serious.data === true, serious)
+  check('members cannot open a hidden file', !(await canOpen(current === second ? other : student, current)))
+  const direct = await other.client.from('reports').select('id')
+  check('members cannot read reports', direct.error?.code === '42501', direct)
+  const queue = must(await moderator.client.rpc('review_queue'), 'queue')
+  const open = queue.reports.filter((item) => item.document_id === current.id)
+  check('reviewers see both reports', open.length === 2, queue.reports.length)
+  const byStudent = await handle(student.client, open[0].id, 'keep')
+  check('a student cannot handle a report', byStudent.error?.code === '42501', byStudent)
+  for (const item of open) must(await handle(moderator.client, item.id, 'keep'), 'keep')
+  check('keeping the document brings it back', (await statusOf(current)) === 'approved')
+
+  // At most 3 a day, even all at once. "own" is published for that.
+  must(await review(admin.client, own, 'approve'), 'admin approves')
+  const targets = [own, current, own, current, own].map((doc) =>
+    report(student.client, doc, 'wrong_details'),
+  )
+  const burst = await Promise.all(targets)
+  check('reports sent together do not pass the rules', burst.filter((a) => !a.error).length === 2, burst)
+  await owner.from('reports').update({ status: 'kept' }).eq('reported_by', student.id)
+  const more = await Promise.all([own, current].map((doc) => report(student.client, doc, 'other')))
+  const codes = more.map((a) => a.error?.code ?? 'ok').sort()
+  check('at most 3 reports a day', codes.join() === 'DF004,ok', codes)
 }
 
 /** Phase 2: what a member can send. */
@@ -326,6 +447,7 @@ async function cleanUp() {
   const problems = []
   const note = (step, { error }) => error && problems.push(`${step}: ${error.message}`)
   if (documents.length) {
+    note('reports', await owner.from('reports').delete().in('document_id', documents))
     note('review_log', await owner.from('review_log').delete().in('document_id', documents))
     note('documents', await owner.from('documents').delete().in('id', documents))
   }

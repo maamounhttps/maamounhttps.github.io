@@ -16,6 +16,7 @@ export type Route =
   | { page: 'replace'; id: string }
   | { page: 'resend'; id: string }
   | { page: 'mine' }
+  | { page: 'review' }
   | { page: 'notFound' }
 
 const SLUG = /^[a-z0-9-]+$/
@@ -30,6 +31,7 @@ export function parseRoute(hash: string): Route {
   if (second === undefined) {
     if (first === 'add') return parseAdd(new URLSearchParams(query))
     if (first === 'mine') return { page: 'mine' }
+    if (first === 'review') return { page: 'review' }
   }
   if (second !== undefined && UUID.test(second) && type === undefined) {
     if (first === 'replace') return { page: 'replace', id: second }

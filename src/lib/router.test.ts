@@ -19,6 +19,7 @@ describe('parseRoute', () => {
     [`#/replace/${ID}`, { page: 'replace', id: ID }],
     [`#/resend/${ID}`, { page: 'resend', id: ID }],
     ['#/mine', { page: 'mine' }],
+    ['#/review', { page: 'review' }],
   ])('reads %s', (hash, route) => {
     expect(parseRoute(hash)).toEqual(route)
   })
@@ -37,6 +38,7 @@ describe('parseRoute', () => {
     '#/replace/1',
     '#/resend',
     '#/mine/more',
+    '#/review/more',
   ])('reads %j as not found', (hash) => {
     expect(parseRoute(hash)).toEqual({ page: 'notFound' })
   })

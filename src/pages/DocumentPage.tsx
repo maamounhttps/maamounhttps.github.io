@@ -1,6 +1,8 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import { Breadcrumb } from '../components/Breadcrumb'
 import { LoadView } from '../components/LoadView'
+import { ReportForm } from '../components/ReportForm'
+import { ReviewPanel } from '../components/ReviewPanel'
 import { StatusLabel } from '../components/StatusLabel'
 import { StatusMessage } from '../components/StatusMessage'
 import { useI18n } from '../i18n/useI18n'
@@ -13,28 +15,48 @@ import type { DocumentDetails } from '../library/types'
 // The PDF viewer is heavy, so it is downloaded only when someone opens a preview.
 const PdfPreview = lazy(() => import('../components/PdfPreview'))
 
-export function DocumentPage({ id }: { id: string }) {
+export function DocumentPage({ id, isReviewer }: { id: string; isReviewer: boolean }) {
   const { t } = useI18n()
   const { result, reload } = useLoad(loadDocument, id)
+  const [decided, setDecided] = useState(false)
 
   return (
-    <LoadView result={result} reload={reload}>
-      {(doc) =>
-        doc ? (
-          <Details key={doc.id} doc={doc} />
-        ) : (
-          <section>
-            <Breadcrumb links={[]} />
-            <h1>{t('notFound.title')}</h1>
-            <p>{t('doc.notFound')}</p>
-          </section>
-        )
-      }
-    </LoadView>
+    <>
+      {decided && (
+        <StatusMessage kind="info" text={t('review.done')}>
+          <a href={linkTo('review')}>{t('review.back')}</a>
+        </StatusMessage>
+      )}
+      <LoadView result={result} reload={reload}>
+        {(doc) =>
+          doc ? (
+            <Details doc={doc}>
+              {isReviewer && (
+                <ReviewPanel
+                  doc={doc}
+                  onDecided={() => {
+                    setDecided(true)
+                    reload()
+                    window.scrollTo(0, 0)
+                  }}
+                  onReload={reload}
+                />
+              )}
+            </Details>
+          ) : (
+            <section>
+              <Breadcrumb links={[]} />
+              <h1>{t('notFound.title')}</h1>
+              <p>{t('doc.notFound')}</p>
+            </section>
+          )
+        }
+      </LoadView>
+    </>
   )
 }
 
-function Details({ doc }: { doc: DocumentDetails }) {
+function Details({ doc, children }: { doc: DocumentDetails; children: ReactNode }) {
   const { t, language } = useI18n()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -133,10 +155,14 @@ function Details({ doc }: { doc: DocumentDetails }) {
         ))}
       </dl>
       {doc.status === 'approved' && (
-        <p>
-          <a href={linkTo('replace', doc.id)}>{t('doc.better')}</a>
-        </p>
+        <>
+          <p>
+            <a href={linkTo('replace', doc.id)}>{t('doc.better')}</a>
+          </p>
+          <ReportForm documentId={doc.id} />
+        </>
       )}
+      {children}
     </article>
   )
 }

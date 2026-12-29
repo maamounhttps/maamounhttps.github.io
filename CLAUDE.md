@@ -1,8 +1,8 @@
 # Daftari
 
-Reviewed library of course documents for one class. The full specification is in `PROMPT_CLAUDE_CODE.md`: read it before starting a phase. Independent student project: never present it as an official university site, never use the university's logo.
+Reviewed library of course documents, for several separate classes. The full specification is in `PROMPT_CLAUDE_CODE.md`: read it before starting a phase. Independent student project: never present it as an official university site, never use the university's logo.
 
-**Current phase: 8 (offline exam packs), the last one planned.** Phases 0 to 7 are finished and online. One phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
+**Phases 0 to 8 are finished and online (7 is several classes, 8 the offline packs).** Nothing else is planned. For new work: one phase at a time. Show a plan, wait for approval, build, then stop until the owner says that it works.
 
 ## Commands (Windows, PowerShell)
 
